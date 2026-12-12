@@ -1,0 +1,39 @@
+{
+  "project": "hello",
+  "note": "A self-contained swarm demo. Each task runs a WORKER command in its own git worktree, then the gate verifies the result in a fresh browser. The default worker here just touches the file it owns so there's a real diff to show; swap `run` for your agent CLI. Try: swarmstand --swarm --dry (no-op workers) or swarmstand --swarm --workers 2.",
+  "run": "printf '<!-- built by swarmstand worker %s -->\\n' \"$SWARM_TASK\" >> index.html",
+  "tasks": [
+    {
+      "id": "cards",
+      "title": "Three feature cards render",
+      "class": "safe",
+      "touches": ["index.html"],
+      "route": "/",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "count", "selector": "#cards .card", "equals": 3, "desc": "3 feature cards" },
+        { "kind": "textContains", "text": "own git worktree", "desc": "mentions worktree isolation" }
+      ]
+    },
+    {
+      "id": "faq",
+      "title": "FAQ items exist and open on click",
+      "class": "safe",
+      "touches": ["index.html"],
+      "route": "/",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "count", "selector": "#faq .qa", "equals": 2, "desc": "2 FAQ items" },
+        { "kind": "click", "selector": "#faq .qa:first-child .q", "thenHasClass": "#faq .qa:first-child", "class": "open", "desc": "FAQ opens on click" }
+      ]
+    },
+    {
+      "id": "pricing",
+      "title": "Pricing table (not built yet — human decision)",
+      "class": "human",
+      "touches": ["index.html"],
+      "route": "/",
+      "note": "Deliberately human-gated to show the 'needs you' queue."
+    }
+  ]
+}

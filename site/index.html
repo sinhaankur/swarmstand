@@ -171,7 +171,7 @@
   <section class="sec" id="cycle">
     <p class="fv-label">The swarm, in motion</p>
     <h2 class="fv-h">One task, all the way round.</h2>
-    <p class="sub">A task doesn’t go one way and stop — it <b>cycles</b>. The orchestrator hands it to an LLM, the file changes, the gate verifies it against a live browser, the board shows you the diff, and the loop comes back for the next one.</p>
+    <p class="sub">A task doesn’t go one way and stop — it <b>cycles</b>. The orchestrator hands it to a worker in its own git worktree, the files change, the gate verifies the result against a live browser, the board shows you the diff, and the loop comes back for the next one. Run it with <code style="font-family:var(--mono)">--swarm</code>.</p>
     <div class="flowviz">
       <div class="fv-threads" id="fvThreads" aria-hidden="true"></div>
       <div class="fv-stage" id="fvStage">
@@ -211,7 +211,7 @@
   <section class="sec">
     <p class="kick">How it works</p>
     <h2>Run · gate · see.</h2>
-    <p class="sub">Point it at any repo with a <code style="font-family:var(--mono)">.swarm/backlog.json</code>. It runs each task through the gate and opens the board.</p>
+    <p class="sub">Point it at any repo with a <code style="font-family:var(--mono)">.swarm/backlog.json</code>. <code style="font-family:var(--mono)">npx swarmstand</code> runs each task through the gate and opens the board; <code style="font-family:var(--mono)">--swarm</code> runs them as a real swarm — a pluggable worker per task, in its own git worktree, in parallel.</p>
     <div class="flow">
       <div class="fn"><div class="n">01</div><div class="fi" id="f-list"></div><h4>Define</h4><p>A backlog of tasks with machine-checkable asserts — what "done" means.</p></div>
       <div class="fn accent"><div class="n">02</div><div class="fi" id="f-gate"></div><h4>Gate</h4><p>A fresh browser verifies the live result in light and dark. Nothing passes on a summary.</p></div>
@@ -223,6 +223,7 @@
       <div class="ch">.swarm/backlog.json</div>
 <pre>{
   <span class="k">"project"</span>: <span class="s">"my-app"</span>,
+  <span class="k">"run"</span>: <span class="s">"my-agent --task $SWARM_TASK"</span>,   <span class="c">// the worker — any command</span>
   <span class="k">"tasks"</span>: [{
     <span class="k">"id"</span>: <span class="s">"add-faq"</span>,
     <span class="k">"touches"</span>: [<span class="s">"index.html"</span>],   <span class="c">// → the diff</span>

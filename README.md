@@ -89,6 +89,14 @@ node examples/hello/make-demo.mjs        # stamp a throwaway git repo and run th
 node examples/hello/make-demo.mjs --dry  # same, with no-op workers
 ```
 
+A **real agent** as the worker — [`examples/hello-agent`](examples/hello-agent) wires `claude -p`
+(non-interactive, edits only) as the `run` command. It builds a missing section from a
+natural-language task in its own worktree; the gate verifies the agent's output exactly:
+
+```sh
+node examples/hello-agent/make-demo.mjs  # requires the `claude` CLI on PATH
+```
+
 ## What it shows per task
 
 - **Diff** — the git diff of the touched files (syntax-coloured, `+added −removed`), front and centre.

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>swarmstand — the swarm</title>
+<script>try{if(localStorage.getItem('ss-theme')!=='light')document.documentElement.setAttribute('data-theme','dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,500&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./tokens.css">
+<style>
+  :root{ --display:"Fraunces",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; }
+  html,body{height:100%}
+  body{margin:0;background:var(--soft);overflow:hidden;font-family:var(--sans);color:var(--ink)}
+  .stage{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
+
+  /* top bar */
+  .top{display:flex;align-items:center;gap:12px;height:58px;padding:0 22px;border-bottom:1px solid var(--line);
+    background:color-mix(in srgb,var(--soft) 86%,transparent);backdrop-filter:blur(10px) saturate(1.3);z-index:5}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-.01em;font-size:16px;text-decoration:none;color:var(--ink)}
+  .brand .mark{width:26px;height:26px;flex:none}
+  .top .tab-link{font:600 13px/1 var(--sans);color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:8px}
+  .top .tab-link.on{color:var(--ink);background:var(--soft2)}
+  .top .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+  .icon-btn:hover{border-color:var(--muted)} .icon-btn svg{width:16px;height:16px}
+
+  /* the graph canvas */
+  .graph-wrap{position:relative;overflow:hidden}
+  #graph{position:absolute;inset:0;width:100%;height:100%}
+  /* floating labels layer (HTML, so text is crisp) */
+  .labels{position:absolute;inset:0;pointer-events:none}
+  .nlabel{position:absolute;transform:translate(-50%,-50%);font:600 11px/1.25 var(--mono);white-space:nowrap;
+    text-align:center;color:var(--ink);pointer-events:none}
+  .nlabel .sub{display:block;font-weight:500;font-size:9.5px;color:var(--muted);margin-top:2px;letter-spacing:.02em}
+  .nlabel.dim{color:var(--muted)}
+
+  /* legend / caption bottom */
+  .caption{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line);
+    background:var(--soft);font:600 11px/1 var(--mono);color:var(--muted);z-index:5}
+  .caption .k{display:inline-flex;align-items:center;gap:7px}
+  .caption .k i{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;flex:none}
+  .caption .k i svg{width:11px;height:11px;stroke:#fff}
+  .caption .title{font-family:var(--display);font-weight:400;font-size:17px;color:var(--ink);letter-spacing:-.01em;margin-right:6px}
+  .caption .flow{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--faint)}
+  .caption .flow b{color:var(--accent)}
+
+  /* a live ticker of what agents are doing (data-viz: the process, streaming) */
+  .ticker{position:absolute;top:16px;left:16px;width:286px;max-width:42vw;z-index:4;
+    border:1px solid var(--line);border-radius:var(--r-lg);background:color-mix(in srgb,var(--paper) 92%,transparent);
+    backdrop-filter:blur(8px);box-shadow:var(--shadow-sm);overflow:hidden}
+  .ticker h3{margin:0;padding:12px 15px;border-bottom:1px solid var(--line);
+    font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .ticker h3 .pulse{width:6px;height:6px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 0 var(--accent);animation:pz 1.6s infinite}
+  @keyframes pz{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .ticker .rows{max-height:240px;overflow:hidden}
+  .trow{display:flex;align-items:center;gap:10px;padding:11px 15px;border-top:1px solid var(--line);font-size:12px}
+  .trow:first-child{border-top:0}
+  .trow .ai{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:none;color:#fff}
+  .trow .ai svg{width:13px;height:13px}
+  .trow .tx{min-width:0;flex:1}
+  .trow .tx .a{font:600 11px/1 var(--mono);color:var(--ink)}
+  .trow .tx .b{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trow .tx .b code{color:var(--accent);font-family:var(--mono)}
+  .trow .st{font:700 8.5px/1 var(--mono);letter-spacing:.04em;padding:4px 7px;border-radius:999px;flex:none}
+  .st.work{color:var(--accent);background:var(--accent-soft)} .st.done{color:var(--ok);background:var(--ok-soft)}
+  .st.wait{color:var(--warn);background:var(--warn-soft)} .st.think{color:var(--muted);background:var(--soft2)}
+
+  @media(max-width:680px){.ticker{display:none}}
+  @media(prefers-reduced-motion:reduce){.ticker h3 .pulse{animation:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="top">
+    <a class="brand" href="./index.html">
+      <svg class="mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M4 25C6 18 9.5 15.5 14 9M24 25C22 18 18.5 15.5 14 9M14 25C14 18 14 15.5 14 9" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+        <path d="M8.5 17.5h11" stroke="var(--line)" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="14" cy="7" r="3" fill="var(--accent)"/>
+        <path d="M12.6 7l1 1 1.8-2" stroke="var(--paper)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      swarmstand
+    </a>
+    <a class="tab-link" href="./index.html">Board</a>
+    <a class="tab-link on" href="./swarm.html">Swarm</a>
+    <div class="right">
+      <button class="icon-btn" id="theme" title="Theme"></button>
+    </div>
+  </div>
+
+  <div class="graph-wrap">
+    <canvas id="graph"></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="ticker">
+      <h3><span class="pulse"></span>Agents · live</h3>
+      <div class="rows" id="ticker"></div>
+    </div>
+  </div>
+
+  <div class="caption">
+    <span class="title">The swarm</span>
+    <span class="k"><i style="background:var(--accent)" id="k-agent"></i>agent</span>
+    <span class="k"><i style="background:#7c5cff" id="k-llm"></i>LLM</span>
+    <span class="k"><i style="background:var(--muted)" id="k-file"></i>file</span>
+    <span class="k"><i style="background:var(--warn)" id="k-gate"></i>gate</span>
+    <span class="k"><i style="background:var(--ok)" id="k-ship"></i>ship</span>
+    <span class="flow">agent → <b>LLM</b> → file → gate → ship</span>
+  </div>
+</div>
+
+<script>
+/* ──────────────────────────────────────────────────────────────────────────
+   The swarm graph. Reads the REAL run (status.json) and renders it as a living
+   node-network: agents (with icons) call an LLM, edit files, hand to the gate,
+   and ship. Edges pulse as work flows through the process. Force-directed.
+   ────────────────────────────────────────────────────────────────────────── */
+(function(){
+  var html=document.documentElement;
+  var cv=document.getElementById('graph'), ctx=cv.getContext('2d');
+  var labelsEl=document.getElementById('labels'), tickerEl=document.getElementById('ticker');
+  var reduce = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // theme toggle
+  function paintTheme(){var d=html.getAttribute('data-theme')==='dark';
+    document.getElementById('theme').innerHTML=d
+      ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>'
+      :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/></svg>';}
+  document.getElementById('theme').addEventListener('click',function(){
+    var n=html.getAttribute('data-theme')==='dark'?'light':'dark';
+    html.setAttribute('data-theme',n);try{localStorage.setItem('ss-theme',n)}catch(e){}
+    paintTheme(); readColors();});
+  paintTheme();
+
+  // ── icons (stroke, drawn white on the node chip) ──
+  var ICON={
+    agent:'M12 3a3.2 3.2 0 0 1 3.2 3.2v.5a3 3 0 0 1 1.8 2.8v2.2a5 5 0 0 1-10 0V9.5A3 3 0 0 1 8.8 6.7v-.5A3.2 3.2 0 0 1 12 3ZM9.5 10.5h.01M14.5 10.5h.01M4 14v2a4 4 0 0 0 4 4M20 14v2a4 4 0 0 1-4 4',
+    llm:'M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5Z',
+    file:'M14 3v4a1 1 0 0 0 1 1h4M5 3h9l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 13h6M9 17h4',
+    gate:'M12 3 4 6v5c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3ZM9 12l2 2 4-4',
+    ship:'M12 2 4 6v6c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-4ZM9.2 12l2 2 4.6-4.4',
+    decision:'M12 3 2 20h20L12 3ZM12 10v4M12 17h.01'
+  };
+  function iconSvg(name,stroke){ return '<svg viewBox="0 0 24 24" fill="none" stroke="'+(stroke||'#fff')+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ (ICON[name]||'').split('M').filter(Boolean).map(function(s){return '<path d="M'+s+'"/>';}).join('') +'</svg>'; }
+
+  // colours (read from CSS vars so themes + tokens drive it)
+  var C={};
+  function readColors(){ var g=getComputedStyle(html);
+    C.accent=g.getPropertyValue('--accent').trim(); C.ok=g.getPropertyValue('--ok').trim();
+    C.warn=g.getPropertyValue('--warn').trim(); C.bad=g.getPropertyValue('--bad').trim();
+    C.muted=g.getPropertyValue('--muted').trim(); C.line=g.getPropertyValue('--line').trim();
+    C.paper=g.getPropertyValue('--paper').trim(); C.ink=g.getPropertyValue('--ink').trim();
+    C.llm='#7c5cff'; }
+  readColors();
+
+  var TYPE={ agent:{c:function(){return C.accent;},ic:'agent',r:22},
+             llm:{c:function(){return C.llm;},ic:'llm',r:26},
+             task:{c:function(){return C.muted;},ic:null,r:9},
+             file:{c:function(){return C.muted;},ic:'file',r:18},
+             gate:{c:function(){return C.warn;},ic:'gate',r:24},
+             ship:{c:function(){return C.ok;},ic:'ship',r:24},
+             decision:{c:function(){return C.warn;},ic:'decision',r:20} };
+
+  var nodes=[], edges=[], W=0,H=0,DPR=1, packets=[];
+
+  // ── build the graph from the REAL run ──
+  function buildFromData(d){
+    nodes=[]; edges=[]; var byId={};
+    function add(id,type,label,sub,extra){ var n=Object.assign({id:id,type:type,label:label,sub:sub||'',
+      x:W/2+(Math.random()-.5)*W*0.5, y:H/2+(Math.random()-.5)*H*0.5, vx:0,vy:0, pin:false}, extra||{}); nodes.push(n); byId[id]=n; return n; }
+    function link(a,b,kind){ if(byId[a]&&byId[b]) edges.push({a:a,b:b,kind:kind||'flow',t:Math.random()}); }
+
+    // central spine: LLM, gate, ship
+    var llm=add('llm','llm','LLM','the model every agent calls',{pin:true,px:0.5,py:0.30});
+    var gate=add('gate','gate','the gate','fresh browser · 0 errors',{pin:true,px:0.5,py:0.62});
+    var ship=add('ship','ship','shipped','verified, ready',{pin:true,px:0.5,py:0.86});
+    link('gate','ship','flow');
+
+    var nLanes = d.lanes || Math.max(1, (d.results||[]).reduce(function(m,r){return Math.max(m,(r.lane||0)+1);},0)+ (d.results&&d.results.length?0:1));
+    var agents={};
+    (d.results||[]).forEach(function(r){
+      var la = (typeof r.lane==='number')? r.lane : 0;
+      var aid='agent'+la;
+      if(!agents[aid]){ agents[aid]=add(aid,'agent','agent '+(la+1), r.worker&&r.worker.cmd?llmName(r.worker.cmd):'worker',
+        {px:(la+1)/(nLanes+1), py:0.12, pin:true}); link(aid,'llm','call'); }
+      // task node
+      var tid='task:'+r.id; add(tid,'task',r.id,'', {ok:r.ok});
+      link(aid,tid,'own');
+      // files this task touched
+      (r.diff&&r.diff.files||[]).forEach(function(f){
+        var fid='file:'+f.file;
+        if(!byId[fid]) add(fid,'file',f.file, '', {touched:0});
+        byId[fid].touched += (f.added||0)+(f.removed||0);
+        link(tid,fid,'edit');
+        link(fid,'gate','verify');
+      });
+      if(!(r.diff&&r.diff.files||[]).length){ link(tid,'gate','verify'); }
+    });
+
+    // human decisions branch off to the side
+    (d.humanQueue||[]).forEach(function(h,i){
+      var did='dec:'+h.id; add(did,'decision',h.id,'needs you',{px:0.86,py:0.4+i*0.12,pin:true});
+      // a human task waits on a person, not the gate
+    });
+    // if no agents (gate-only run), synthesize one so the graph still reads
+    if(!Object.keys(agents).length){ add('agent0','agent','agent 1','worker',{px:0.5,py:0.12,pin:true}); link('agent0','llm','call'); }
+  }
+
+  function llmName(cmd){ if(/claude/.test(cmd))return 'claude'; if(/gpt|openai/.test(cmd))return 'gpt';
+    if(/gemini/.test(cmd))return 'gemini'; return 'worker'; }
+
+  // ── layout: light force-directed with pinned spine ──
+  function tick(){
+    for(var i=0;i<nodes.length;i++){ var n=nodes[i];
+      if(n.pin){ n.tx=n.px*W; n.ty=n.py*H; n.x+=(n.tx-n.x)*0.08; n.y+=(n.ty-n.y)*0.08; n.vx=n.vy=0; continue; }
+      // repulsion
+      for(var j=0;j<nodes.length;j++){ if(i===j)continue; var m=nodes[j];
+        var dx=n.x-m.x, dy=n.y-m.y, d2=dx*dx+dy*dy+0.01, d=Math.sqrt(d2);
+        var rep=2600/d2; n.vx+=dx/d*rep; n.vy+=dy/d*rep; }
+    }
+    // spring along edges
+    edges.forEach(function(e){ var a=byId(e.a), b=byId(e.b); if(!a||!b)return;
+      var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1, want=120, f=(d-want)*0.015;
+      var fx=dx/d*f, fy=dy/d*f;
+      if(!a.pin){a.vx+=fx;a.vy+=fy;} if(!b.pin){b.vx-=fx;b.vy-=fy;} });
+    for(var k=0;k<nodes.length;k++){ var p=nodes[k]; if(p.pin)continue;
+      p.vx*=0.82; p.vy*=0.82; p.x+=p.vx*0.12; p.y+=p.vy*0.12;
+      p.x=Math.max(40,Math.min(W-40,p.x)); p.y=Math.max(40,Math.min(H-40,p.y)); }
+  }
+  var _by={}; function byId(id){ return _by[id]; }
+  function reindex(){ _by={}; nodes.forEach(function(n){_by[n.id]=n;}); }
+
+  // ── packets: little pulses that travel edges to show work FLOWING ──
+  function spawnPacket(){
+    if(!edges.length) return;
+    var e=edges[Math.floor(Math.random()*edges.length)];
+    packets.push({e:e,p:0,sp:0.012+Math.random()*0.02});
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // edges
+    edges.forEach(function(e){ var a=byId(e.a), b=byId(e.b); if(!a||!b)return;
+      ctx.beginPath(); ctx.moveTo(a.x,a.y);
+      var mx=(a.x+b.x)/2, my=(a.y+b.y)/2 - 18; // gentle arc
+      ctx.quadraticCurveTo(mx,my,b.x,b.y);
+      ctx.strokeStyle=C.line; ctx.globalAlpha=0.9; ctx.lineWidth=1.1; ctx.stroke(); ctx.globalAlpha=1; });
+    // packets (flow)
+    packets.forEach(function(pk){ var a=byId(pk.e.a), b=byId(pk.e.b); if(!a||!b)return;
+      var mx=(a.x+b.x)/2, my=(a.y+b.y)/2-18, t=pk.p, mt=1-t;
+      var x=mt*mt*a.x+2*mt*t*mx+t*t*b.x, y=mt*mt*a.y+2*mt*t*my+t*t*b.y;
+      ctx.beginPath(); ctx.arc(x,y,2.6,0,6.2832); ctx.fillStyle=C.accent;
+      ctx.shadowColor=C.accent; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0; });
+    // nodes
+    nodes.forEach(function(n){ var T=TYPE[n.type]; var col=T.c(); var r=T.r;
+      if(n.type==='task'){ // small dot, coloured by pass/fail
+        ctx.beginPath(); ctx.arc(n.x,n.y,r,0,6.2832); ctx.fillStyle=n.ok===false?C.bad:C.accent; ctx.globalAlpha=.9; ctx.fill(); ctx.globalAlpha=1; return; }
+      // chip with soft glow
+      ctx.beginPath(); ctx.arc(n.x,n.y,r+6,0,6.2832); ctx.fillStyle=col; ctx.globalAlpha=0.10; ctx.fill(); ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.arc(n.x,n.y,r,0,6.2832); ctx.fillStyle=col; ctx.fill();
+      // file nodes sized by how much was touched
+      if(n.type==='file' && n.touched){ /* ring showing edit volume */
+        ctx.beginPath(); ctx.arc(n.x,n.y,r+3,0,6.2832* Math.min(1,n.touched/6)); ctx.strokeStyle=C.ink; ctx.globalAlpha=.4; ctx.lineWidth=2; ctx.stroke(); ctx.globalAlpha=1; }
+    });
+    positionLabels();
+  }
+
+  // ── crisp HTML labels + the node icons, positioned over the canvas ──
+  var labelNodes={};
+  function buildLabels(){
+    labelsEl.innerHTML='';
+    labelNodes={};
+    nodes.forEach(function(n){ if(n.type==='task')return;
+      var el=document.createElement('div'); el.className='nlabel'+(n.type==='file'?' dim':'');
+      var icon = TYPE[n.type].ic;
+      el.innerHTML = (icon?'<div style="margin:0 auto 4px;width:'+(TYPE[n.type].r*2-8)+'px">'+iconSvg(icon)+'</div>':'')
+        + '<span>'+n.label+'</span>'+(n.sub?'<span class="sub">'+n.sub+'</span>':'');
+      // put the icon INSIDE the chip: we draw the chip on canvas, overlay just the icon+label
+      labelsEl.appendChild(el); labelNodes[n.id]=el; });
+  }
+  function positionLabels(){
+    nodes.forEach(function(n){ var el=labelNodes[n.id]; if(!el)return; var T=TYPE[n.type];
+      // icon sits centered on the node; the text sits just under it
+      el.style.left=n.x+'px'; el.style.top=(n.y + T.r + 14)+'px';
+      // overlay the icon centered on the chip via a child transform
+      var ic=el.firstChild;
+      if(ic && ic.style){ ic.style.position='absolute'; ic.style.left='50%'; ic.style.top=(-T.r-14)+'px'; ic.style.transform='translateX(-50%)'; }
+    });
+  }
+
+  // ── the live ticker: the PROCESS, streaming (data-viz of what each agent is doing) ──
+  var STEPS=['reading the task','calling the LLM','writing the diff','handing to the gate','verified ✓'];
+  var agentState=[]; var tickClock=0;
+  function buildTicker(d){
+    agentState=[];
+    var seen={};
+    (d.results||[]).forEach(function(r){ var la=(typeof r.lane==='number')?r.lane:0;
+      if(seen[la])return; seen[la]=1;
+      agentState.push({ lane:la, task:r.id, file:(r.diff&&r.diff.files||[]).map(f=>f.file)[0]||'—',
+        llm:r.worker&&r.worker.cmd?llmName(r.worker.cmd):'worker', step:0, ok:r.ok }); });
+    if(!agentState.length) agentState.push({lane:0,task:'—',file:'—',llm:'worker',step:0,ok:true});
+    (d.humanQueue||[]).forEach(function(h){ agentState.push({lane:-1,task:h.id,file:null,human:true}); });
+    renderTicker();
+  }
+  function renderTicker(){
+    tickerEl.innerHTML = agentState.map(function(a){
+      if(a.human){ return '<div class="trow"><span class="ai" style="background:'+C.warn+'">'+iconSvg('decision')+'</span>'
+        +'<div class="tx"><div class="a">decision</div><div class="b">'+a.task+' — waiting on you</div></div><span class="st wait">HUMAN</span></div>'; }
+      var done = a.step>=STEPS.length-1;
+      var stepTxt = STEPS[Math.min(a.step,STEPS.length-1)];
+      var stcls = done?'done':(a.step===1?'think':'work'); var stlbl=done?'DONE':(a.step===1?'LLM':'WORK');
+      return '<div class="trow"><span class="ai" style="background:'+C.accent+'">'+iconSvg('agent')+'</span>'
+        +'<div class="tx"><div class="a">agent '+(a.lane+1)+' · <code>'+a.llm+'</code></div>'
+        +'<div class="b">'+stepTxt+(a.file&&a.file!=='—'?' · <code>'+a.file+'</code>':'')+'</div></div>'
+        +'<span class="st '+stcls+'">'+stlbl+'</span></div>';
+    }).join('');
+  }
+
+  // ── resize + loop ──
+  function size(){ var r=cv.parentElement.getBoundingClientRect(); DPR=Math.min(devicePixelRatio||1,2);
+    W=r.width; H=r.height; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+
+  var DATA=null, acc=0, pk=0;
+  function frame(ts){
+    for(var s=0;s<2;s++) tick();
+    // advance packets
+    for(var i=packets.length-1;i>=0;i--){ packets[i].p+=packets[i].sp; if(packets[i].p>=1) packets.splice(i,1); }
+    pk++; if(!reduce && pk%22===0) spawnPacket();
+    // advance the ticker process every ~1.1s
+    tickClock++; if(!reduce && tickClock%66===0){ agentState.forEach(function(a){ if(a.human)return; if(a.step<STEPS.length-1)a.step++; else a.step=0; }); renderTicker(); }
+    draw();
+    if(!reduce) requestAnimationFrame(frame); else draw();
+  }
+
+  function boot(d){ DATA=d; size(); buildFromData(d); reindex(); buildLabels(); buildTicker(d);
+    // warm the layout so it opens settled-ish
+    for(var i=0;i<120;i++) tick();
+    requestAnimationFrame(frame);
+    if(reduce) draw();
+  }
+
+  // fetch the real run; fall back to a representative shape if it isn't there
+  fetch('./data/status.json').then(function(r){return r.json();}).then(boot).catch(function(){
+    boot({project:'demo',lanes:2,humanQueue:[{id:'pricing',title:'price tiers'}],results:[
+      {id:'cards',lane:0,ok:true,worker:{cmd:'claude -p'},diff:{files:[{file:'index.html',added:11,removed:0}]}},
+      {id:'faq',lane:1,ok:true,worker:{cmd:'claude -p'},diff:{files:[{file:'faq.tsx',added:6,removed:0}]}}
+    ]});
+  });
+  var rt; addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){ if(DATA)boot(DATA); },200);});
+})();
+</script>
+</body>
+</html>

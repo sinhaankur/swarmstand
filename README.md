@@ -2,12 +2,14 @@
 
 **A local, no-black-box view of what your build agent did.**
 
+[**Live site →**](https://sinhaankur.github.io/swarmstand/) · MIT · runs anywhere with Node + Playwright
+
 When an AI agent builds something, you want to see *what it actually did* before you trust it.
 swarmstand runs your backlog through a **verify gate** — a fresh headless browser (not an LLM)
 that checks the live result — and shows you the **diff, the checks, and the screenshots** in one
 crafted board. Runs locally, from a shell, against any repo.
 
-![the board](board/data/README-placeholder)
+![the swarmstand board — a radial run-visualization with a GitHub-style diff viewer](site/img/board-dark.png)
 
 ## Why
 

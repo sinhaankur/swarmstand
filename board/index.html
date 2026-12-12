@@ -31,10 +31,17 @@
   .hero-viz{position:relative;width:188px;height:188px;flex:none}
   .hero-viz svg{overflow:visible;transform:rotate(-90deg)}
   .hero-viz .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-  .hero-viz .center .big{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1}
-  .hero-viz .center .cap{font:700 9.5px/1 var(--mono);letter-spacing:.14em;color:var(--muted);margin-top:5px}
+  .hero-viz .center .big{font-size:32px;font-weight:800;letter-spacing:-.04em;line-height:1}
+  .hero-viz .center .cap{font:700 9px/1 var(--mono);letter-spacing:.12em;color:var(--muted);margin-top:4px}
   .hero-viz .seg-arc{transition:stroke-dashoffset 900ms var(--ease),opacity 500ms var(--ease)}
   .hero-viz .spoke{transition:opacity 600ms var(--ease),transform 600ms var(--ease);transform-origin:center}
+  .hero-viz{overflow:visible}
+  .hero-viz .lane-legend{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;display:flex;gap:12px;white-space:nowrap}
+  .hero-viz .lane-legend span{display:inline-flex;align-items:center;gap:5px;font:600 9.5px/1 var(--mono);color:var(--muted)}
+  .hero-viz .lane-legend i{width:8px;height:8px;border-radius:999px;background:var(--accent);opacity:.9}
+  .hero-viz .lane-legend span:nth-child(2) i{opacity:.55}
+  .hero-viz .lane-legend span:nth-child(3) i{opacity:.35}
+  .hero-viz .lane-legend span:nth-child(4) i{opacity:.22}
   .hero-info .eyebrow{font:700 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--accent);margin:0 0 10px;text-transform:uppercase}
   .hero-info h1{font-size:clamp(23px,3vw,33px);letter-spacing:-.035em;margin:0 0 8px;font-weight:800;line-height:1.04}
   .hero-info .sub{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0 0 16px;max-width:52ch}
@@ -316,44 +323,58 @@
   }
 
   // ── the hero data-viz: a radial map of the run ──
-  // outer ring = tasks (arc length ∝ #checks), coloured pass/fail; inner spokes = each
-  // check (green pass / red fail), radiating out. Beautiful + meaningful.
+  // Each WORKER is its own concentric ring; a task sits on the ring of the worker that
+  // ran it (arc length ∝ #checks), coloured pass/fail, with its checks as spokes. With
+  // one worker (or the gate-only --run) it's a single ring — the classic view.
   function heroViz(d){
-    var S=188, cx=S/2, cy=S/2, R=74, GAP=0.045; // radians gap between tasks
-    var tasks = d.results;
-    var totalChecks = tasks.reduce(function(s,t){return s+(t.steps||[]).length;},0) || 1;
-    var ang = -0; // we rotate the whole svg -90° in CSS so 0 starts at top
-    var full = Math.PI*2 - GAP*tasks.length;
-    var arcs='', spokes='';
+    var S=188, cx=S/2, cy=S/2, GAP=0.05;
+    var tasks = d.results || [];
+    // group tasks by lane (worker). No lane data → everyone on lane 0 (single ring).
+    var hasLanes = tasks.some(function(t){ return typeof t.lane === 'number'; });
+    var nLanes = hasLanes ? Math.max(d.lanes||0, tasks.reduce(function(m,t){return Math.max(m,(t.lane||0)+1);},0)) : 1;
+    var byLane = []; for (var L=0; L<nLanes; L++) byLane.push([]);
+    tasks.forEach(function(t){ byLane[hasLanes?(t.lane||0):0].push(t); });
+
+    var ROUT=76, RING=hasLanes&&nLanes>1?Math.min(20,(ROUT-26)/nLanes):0; // ring spacing
     var pol = function(r,a){ return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; };
-    tasks.forEach(function(t,ti){
-      var checks=(t.steps||[]).length||1;
-      var span = full*(checks/totalChecks);
-      var a0=ang, a1=ang+span;
-      // task arc
-      var ok=t.ok, col= ok?'var(--accent)':'var(--bad)';
-      var p0=pol(R,a0), p1=pol(R,a1);
-      var large = span>Math.PI?1:0;
-      var len = R*span; // path length for dash animation
-      arcs += '<path class="seg-arc" d="M'+p0[0].toFixed(2)+','+p0[1].toFixed(2)+' A'+R+','+R+' 0 '+large+' 1 '+p1[0].toFixed(2)+','+p1[1].toFixed(2)+'" '
-        + 'fill="none" stroke="'+col+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+len.toFixed(1)+'" stroke-dashoffset="'+len.toFixed(1)+'" style="transition-delay:'+(ti*110)+'ms" data-len="'+len.toFixed(1)+'"/>';
-      // check spokes inside the arc
-      var steps=t.steps||[];
-      steps.forEach(function(s,si){
-        var sa = a0 + span*((si+0.5)/Math.max(steps.length,1));
-        var r0=R-14, r1=R-4; var pA=pol(r0,sa), pB=pol(r1,sa);
-        spokes += '<line class="spoke" x1="'+pA[0].toFixed(2)+'" y1="'+pA[1].toFixed(2)+'" x2="'+pB[0].toFixed(2)+'" y2="'+pB[1].toFixed(2)+'" '
-          + 'stroke="'+(s.ok?'var(--ok)':'var(--bad)')+'" stroke-width="2.4" stroke-linecap="round" opacity="0" style="transition-delay:'+(ti*110+200+si*18)+'ms"/>';
+    var arcs='', spokes='', guides='', order=0;
+    for (var li=0; li<nLanes; li++){
+      var R = ROUT - li*RING;
+      var laneTasks = byLane[li];
+      var totalChecks = laneTasks.reduce(function(s,t){return s+((t.steps||[]).length);},0) || 1;
+      var full = Math.PI*2 - GAP*Math.max(laneTasks.length,1);
+      var ang = 0;
+      // faint full guide ring for this lane
+      guides += '<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="'+(nLanes>1?6:9)+'" opacity="'+(nLanes>1?.35:.5)+'"/>';
+      laneTasks.forEach(function(t){
+        var checks=(t.steps||[]).length||1;
+        var span=full*(checks/totalChecks);
+        var a0=ang, a1=ang+span;
+        var col=t.ok?'var(--accent)':'var(--bad)';
+        var p0=pol(R,a0), p1=pol(R,a1);
+        var large=span>Math.PI?1:0, len=R*span, w=nLanes>1?6:9;
+        arcs += '<path class="seg-arc" d="M'+p0[0].toFixed(2)+','+p0[1].toFixed(2)+' A'+R+','+R+' 0 '+large+' 1 '+p1[0].toFixed(2)+','+p1[1].toFixed(2)+'" '
+          + 'fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-dasharray="'+len.toFixed(1)+'" stroke-dashoffset="'+len.toFixed(1)+'" style="transition-delay:'+(order*110)+'ms" data-len="'+len.toFixed(1)+'"><title>'+esc(t.id)+' · worker '+(hasLanes?(t.lane||0)+1:1)+'</title></path>';
+        var steps=t.steps||[], inset=nLanes>1?9:14;
+        steps.forEach(function(s,si){
+          var sa=a0+span*((si+0.5)/Math.max(steps.length,1));
+          var r0=R-inset, r1=R-3; var pA=pol(r0,sa), pB=pol(r1,sa);
+          spokes += '<line class="spoke" x1="'+pA[0].toFixed(2)+'" y1="'+pA[1].toFixed(2)+'" x2="'+pB[0].toFixed(2)+'" y2="'+pB[1].toFixed(2)+'" '
+            + 'stroke="'+(s.ok?'var(--ok)':'var(--bad)')+'" stroke-width="'+(nLanes>1?1.8:2.4)+'" stroke-linecap="round" opacity="0" style="transition-delay:'+(order*110+200+si*16)+'ms"/>';
+        });
+        ang=a1+GAP; order++;
       });
-      ang = a1 + GAP;
-    });
+    }
     var pct = d.total ? Math.round((d.passed/d.total)*100) : 0;
+    var laneLegend = (hasLanes && nLanes>1)
+      ? '<div class="lane-legend">'+Array.from({length:nLanes},function(_,i){return '<span><i></i>worker '+(i+1)+'</span>';}).join('')+'</div>'
+      : '';
     return '<div class="hero-viz">'
       + '<svg width="'+S+'" height="'+S+'">'
-        + '<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="9" opacity=".5"/>'
-        + arcs + spokes
+        + guides + arcs + spokes
       + '</svg>'
       + '<div class="center"><div class="big">'+pct+'<span style="font-size:16px">%</span></div><div class="cap">VERIFIED</div></div>'
+      + laneLegend
       + '</div>';
   }
 

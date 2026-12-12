@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>swarmstand</title>
+<script>try{if(localStorage.getItem('ss-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+<link rel="stylesheet" href="./tokens.css">
+<style>
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px;width:100%}
+  body{min-height:100vh}
+
+  /* top bar */
+  .top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--soft) 86%,transparent);backdrop-filter:blur(10px) saturate(1.3);border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;gap:12px;height:58px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:16px}
+  .brand .logo{width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--accent);display:grid;place-items:center}
+  .brand .logo svg{width:15px;height:15px}
+  .proj{font:600 12px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 10px}
+  .top .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:border-color var(--fast) var(--ease)}
+  .icon-btn:hover{border-color:var(--muted)}
+  .icon-btn svg{width:16px;height:16px}
+
+  /* header / summary (supervise, don't report: needs-me first) */
+  .head{padding:30px 0 4px}
+  .head h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin:0 0 6px;font-weight:800}
+  .head .sub{color:var(--muted);font-size:14px;margin:0}
+  .summary{display:grid;grid-template-columns:auto 1fr auto;gap:16px 24px;align-items:center;margin:18px 0 0;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper)}
+  .summary .ring{position:relative;width:64px;height:64px}
+  .summary .ring svg{transform:rotate(-90deg)}
+  .summary .ring .pct{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 var(--sans);letter-spacing:-.02em}
+  .summary .stat{display:flex;gap:22px;flex-wrap:wrap}
+  .summary .stat .s .n{font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .summary .stat .s .l{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .summary .stat .s .n.ok{color:var(--ok)} .summary .stat .s .n.bad{color:var(--bad)} .summary .stat .s .n.warn{color:var(--warn)}
+  .summary .when{text-align:right;font:600 11.5px/1.5 var(--mono);color:var(--muted)}
+  .summary .when b{color:var(--ink)}
+
+  /* section labels */
+  .seclabel{display:flex;align-items:center;gap:9px;margin:30px 0 12px}
+  .seclabel .t{font:700 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .seclabel .ln{flex:1;height:1px;background:var(--line)}
+  .seclabel .c{font:700 10px/1 var(--mono);color:var(--muted);background:var(--soft2);border-radius:999px;padding:4px 8px}
+
+  /* run cards */
+  .cards{display:grid;gap:12px}
+  .card{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper);overflow:hidden;transition:border-color var(--fast) var(--ease)}
+  .card.fail{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+  .card-head{display:flex;align-items:center;gap:13px;padding:16px 18px;cursor:pointer}
+  .card-head .v{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff}
+  .card-head .v.ok{background:var(--ok)} .card-head .v.no{background:var(--bad)}
+  .card-head .v svg{width:16px;height:16px}
+  .card-head .ti{min-width:0;flex:1}
+  .card-head .ti .tt{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .card-head .ti .tm{font:600 11px/1 var(--mono);color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+  /* diff stat chip right on the card (research: carry diff stats per card) */
+  .diffstat{font:700 11px/1 var(--mono);display:inline-flex;gap:7px;align-items:center}
+  .diffstat .add{color:var(--add)} .diffstat .del{color:var(--del)}
+  .card-head .cls{font:700 9.5px/1 var(--mono);letter-spacing:.04em;padding:5px 8px;border-radius:999px}
+  .cls.safe{color:var(--ok);background:var(--ok-soft)} .cls.human{color:var(--warn);background:var(--warn-soft)}
+  .card-head .ms{font:600 11px/1 var(--mono);color:var(--faint)}
+  .card-head .chev{color:var(--muted);transition:transform var(--base) var(--ease)}
+  .card-head .chev svg{width:16px;height:16px}
+  .card.open .card-head .chev{transform:rotate(180deg)}
+
+  .card-body{display:none;border-top:1px solid var(--line)}
+  .card.open .card-body{display:block}
+
+  /* tabs inside a card: Diff first (the control point), then Checks, Activity, Shots */
+  .tabs{display:flex;gap:2px;padding:10px 14px 0;border-bottom:1px solid var(--line)}
+  .tab{font:600 12.5px/1 var(--sans);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:9px 11px;cursor:pointer;margin-bottom:-1px}
+  .tab.on{color:var(--ink);border-bottom-color:var(--accent)}
+  .tab .b{font:700 9px/1 var(--mono);color:var(--muted);background:var(--soft2);border-radius:999px;padding:2px 6px;margin-left:5px}
+  .panel{display:none;padding:14px 18px 18px}
+  .panel.on{display:block}
+
+  /* DIFF — front and centre, the main value */
+  .diff-files{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .diff-file{font:600 11.5px/1 var(--mono);border:1px solid var(--line);border-radius:999px;padding:6px 10px;display:inline-flex;gap:8px;align-items:center}
+  .diff-file .add{color:var(--add)} .diff-file .del{color:var(--del)}
+  pre.diff{margin:0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--soft);overflow:auto;max-height:420px;font:12px/1.65 var(--mono);padding:0}
+  pre.diff .ln{display:block;padding:0 14px;white-space:pre}
+  pre.diff .hunk{color:var(--muted);background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}
+  pre.diff .add{color:var(--add);background:var(--add-bg)}
+  pre.diff .del{color:var(--del);background:var(--del-bg)}
+  pre.diff .meta{color:var(--faint)}
+  .nodiff{font-size:13px;color:var(--muted);padding:8px 0}
+
+  /* checks */
+  .ck{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;border-top:1px solid var(--line)}
+  .ck:first-child{border-top:0}
+  .ck .m{flex:none;width:17px;height:17px;border-radius:5px;display:grid;place-items:center;color:#fff}
+  .ck .m svg{width:11px;height:11px}
+  .ck .m.ok{background:var(--ok)} .ck .m.no{background:var(--bad)}
+  .ck .th{font:600 9px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 6px}
+  .ck .dt{margin-left:auto;font:11px/1 var(--mono);color:var(--muted)}
+  .ck.bad .dt{color:var(--bad)}
+
+  /* activity (the live log / what happened) */
+  .act{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .act:first-child{border-top:0}
+  .act .d{flex:none;width:26px;height:26px;border-radius:7px;background:var(--soft2);color:var(--ink);display:grid;place-items:center}
+  .act .d svg{width:14px;height:14px}
+  .act .ab .l{font-size:13px;font-weight:650}
+  .act .ab .n{font:600 11px/1 var(--mono);color:var(--muted);margin-top:2px}
+
+  /* shots */
+  .shots{display:flex;gap:10px;flex-wrap:wrap}
+  .shots figure{margin:0;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;width:240px}
+  .shots img{display:block;width:100%;height:auto}
+  .shots figcaption{font:600 9.5px/1 var(--mono);color:var(--muted);padding:7px 9px;border-top:1px solid var(--line);text-transform:uppercase;letter-spacing:.04em}
+
+  /* human queue */
+  .hq{border:1px dashed var(--line);border-radius:var(--r);padding:16px 18px;background:var(--soft)}
+  .hq .row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px}
+  .hq .row .d{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
+  .hq .row b{font-weight:650}
+  .hq .row span{color:var(--muted)}
+
+  /* empty state (real, not a blank grid) */
+  .empty{text-align:center;padding:60px 20px;border:1px dashed var(--line);border-radius:var(--r-lg);background:var(--paper);margin-top:18px}
+  .empty .ei{width:52px;height:52px;border-radius:14px;background:var(--soft2);color:var(--ink);display:grid;place-items:center;margin:0 auto 14px}
+  .empty .ei svg{width:26px;height:26px}
+  .empty h3{font-size:18px;letter-spacing:-.02em;margin:0 0 6px}
+  .empty p{color:var(--muted);font-size:14px;max-width:46ch;margin:0 auto 16px;line-height:1.55}
+  .empty pre{display:inline-block;text-align:left;background:var(--ink);color:#e8eaed;border-radius:var(--r-sm);padding:12px 16px;font:12.5px/1.7 var(--mono)}
+  .empty .mono-c{color:var(--accent)}
+
+  footer{color:var(--faint);font-size:12px;text-align:center;padding:40px 0 30px}
+  footer b{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap"><div class="topbar">
+  <span class="brand"><span class="logo" id="logo"></span>swarmstand</span>
+  <span class="proj" id="proj">—</span>
+  <div class="right">
+    <button class="icon-btn" id="refresh" title="Refresh"></button>
+    <button class="icon-btn" id="theme" title="Theme"></button>
+  </div>
+</div></div></div>
+
+<main class="wrap">
+  <div id="app"></div>
+  <footer>swarmstand · a local, no-black-box view of what your build agent did — <b>run, gate, diff, screenshots</b> in one place.</footer>
+</main>
+
+<script>
+(function(){
+  // ── tiny icon set (stroke 1.6, currentColor) ──
+  var I = {
+    stack:'<path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/><path d="M3 12l9 4.5L21 12M3 16.5 12 21l9-4.5"/>',
+    check:'<path d="M20 6 9 17l-5-5"/>',
+    x:'<path d="M18 6 6 18M6 6l12 12"/>',
+    refresh:'<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+    moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/>',
+    chev:'<path d="m6 9 6 6 6-6"/>',
+    diff:'<path d="M12 3v18M5 8l-2 2 2 2M19 14l2-2-2-2"/><path d="M3 10h6M15 10h6"/>',
+    build:'<path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/>',
+    gate:'<path d="M12 3 4 6v5c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+    shot:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    user:'<circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+    rocket:'<path d="M5 13c-1 3 0 5 0 5s2 1 5 0M12 15 9 12c1-5 4-8 9-9 .5 4-2 8-6 9ZM15 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>'
+  };
+  function svg(n,w){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.6)+'" stroke-linecap="round" stroke-linejoin="round">'+(I[n]||'')+'</svg>'; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  document.getElementById('logo').innerHTML = svg('stack');
+  document.getElementById('refresh').innerHTML = svg('refresh');
+  function setThemeIcon(){ document.getElementById('theme').innerHTML = svg(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon'); }
+  setThemeIcon();
+  document.getElementById('theme').addEventListener('click', function(){
+    var dark = document.documentElement.getAttribute('data-theme')==='dark';
+    if(dark) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme','dark');
+    try{ localStorage.setItem('ss-theme', dark?'light':'dark'); }catch(e){}
+    setThemeIcon();
+  });
+  document.getElementById('refresh').addEventListener('click', load);
+
+  // ── colour a unified diff ──
+  function renderDiff(patch){
+    if(!patch) return '<p class="nodiff">No code changes captured for this task.</p>';
+    var lines = patch.split('\n').map(function(l){
+      var cls = '';
+      if(/^@@/.test(l)) cls='hunk'; else if(/^\+\+\+|^---|^diff |^index /.test(l)) cls='meta';
+      else if(/^\+/.test(l)) cls='add'; else if(/^-/.test(l)) cls='del';
+      return '<span class="ln '+cls+'">'+esc(l||' ')+'</span>';
+    }).join('');
+    return '<pre class="diff">'+lines+'</pre>';
+  }
+
+  function ring(pct){
+    var r=28, c=2*Math.PI*r, off=c*(1-pct/100);
+    var col = pct===100?'var(--ok)':pct>=60?'var(--accent)':'var(--warn)';
+    return '<div class="ring"><svg width="64" height="64">'
+      + '<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="var(--soft2)" stroke-width="7"/>'
+      + '<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/>'
+      + '</svg><span class="pct">'+pct+'%</span></div>';
+  }
+
+  function card(t){
+    var diffFiles = (t.diff&&t.diff.files||[]).map(function(f){
+      return '<span class="diff-file">'+esc(f.file)+' <span class="add">+'+f.added+'</span> <span class="del">−'+f.removed+'</span></span>';
+    }).join('');
+    var checks = (t.steps||[]).map(function(s){
+      return '<div class="ck'+(s.ok?'':' bad')+'"><span class="m '+(s.ok?'ok':'no')+'">'+svg(s.ok?'check':'x',2)+'</span>'
+        + '<span class="th">'+esc(s.theme)+'</span><span>'+esc(s.name)+'</span>'+(s.detail?'<span class="dt">'+esc(s.detail)+'</span>':'')+'</div>';
+    }).join('');
+    var acts = (t.activity||[]).map(function(a){
+      var ic = a.step==='build'?'build':a.step==='gate'?'gate':'rocket';
+      return '<div class="act"><span class="d">'+svg(ic)+'</span><div class="ab"><div class="l">'+esc(a.label)+'</div><div class="n">'+esc(a.note||'')+'</div></div></div>';
+    }).join('');
+    var shots = (t.screenshots||[]).map(function(p){
+      var theme = p.indexOf('dark')>-1?'dark':'light';
+      return '<figure><img loading="lazy" src="./data/'+esc(p.split('/').pop())+'" alt=""><figcaption>'+theme+'</figcaption></figure>';
+    }).join('');
+    var diffN = (t.diff&&t.diff.files||[]).length;
+    var tid = 'c-'+t.id;
+
+    return '<div class="card'+(t.ok?'':' fail')+'" id="'+tid+'">'
+      + '<div class="card-head">'
+        + '<span class="v '+(t.ok?'ok':'no')+'">'+svg(t.ok?'check':'x',2)+'</span>'
+        + '<div class="ti"><div class="tt">'+esc(t.title)+'</div><div class="tm"><span>'+esc(t.id)+'</span><span>'+esc(t.route||'')+'</span>'
+          + (t.diff&&(t.diff.added||t.diff.removed)?'<span class="diffstat"><span class="add">+'+t.diff.added+'</span><span class="del">−'+t.diff.removed+'</span></span>':'')+'</div></div>'
+        + '<span class="cls '+(t.class==='human'?'human':'safe')+'">'+(t.class||'safe').toUpperCase()+'</span>'
+        + '<span class="ms">'+t.ms+'ms</span><span class="chev">'+svg('chev')+'</span>'
+      + '</div>'
+      + '<div class="card-body">'
+        + '<div class="tabs">'
+          + '<button class="tab on" data-t="diff">Diff<span class="b">'+diffN+'</span></button>'
+          + '<button class="tab" data-t="checks">Checks<span class="b">'+(t.steps||[]).length+'</span></button>'
+          + '<button class="tab" data-t="act">Activity</button>'
+          + '<button class="tab" data-t="shot">Screens<span class="b">'+(t.screenshots||[]).length+'</span></button>'
+        + '</div>'
+        + '<div class="panel on" data-p="diff">'+(diffFiles?'<div class="diff-files">'+diffFiles+'</div>':'')+renderDiff(t.diff&&t.diff.patch)+'</div>'
+        + '<div class="panel" data-p="checks">'+checks+'</div>'
+        + '<div class="panel" data-p="act">'+acts+'</div>'
+        + '<div class="panel" data-p="shot"><div class="shots">'+(shots||'<p class="nodiff">No screenshots.</p>')+'</div></div>'
+      + '</div>'
+    + '</div>';
+  }
+
+  function render(d){
+    document.getElementById('proj').textContent = d.project || 'project';
+    var pct = d.total ? Math.round((d.passed/d.total)*100) : 0;
+    var app = document.getElementById('app');
+    var fails = d.results.filter(function(r){return !r.ok;});
+    var passes = d.results.filter(function(r){return r.ok;});
+    var when = new Date(d.ranAt);
+
+    var html = '<div class="head"><h1>Here’s exactly what the build agent did.</h1>'
+      + '<p class="sub">Every task went through a verify gate — a fresh browser checking the live result. See the diff, the checks, and the screenshots. Nothing hidden.</p></div>'
+      + '<div class="summary">'+ring(pct)
+        + '<div class="stat">'
+          + '<div class="s"><div class="n ok">'+d.passed+'</div><div class="l">passed</div></div>'
+          + '<div class="s"><div class="n '+(d.failed?'bad':'')+'">'+d.failed+'</div><div class="l">failing</div></div>'
+          + '<div class="s"><div class="n '+((d.humanQueue||[]).length?'warn':'')+'">'+(d.humanQueue||[]).length+'</div><div class="l">need you</div></div>'
+          + '<div class="s"><div class="n">'+d.total+'</div><div class="l">total</div></div>'
+        + '</div>'
+        + '<div class="when">ran <b>'+when.toLocaleString()+'</b><br>by '+esc(d.by||'swarmstand')+'</div>'
+      + '</div>';
+
+    // needs-me first (failures), then human queue, then the rest
+    if(fails.length){
+      html += '<div class="seclabel"><span class="t">Needs you</span><span class="ln"></span><span class="c">'+fails.length+'</span></div>'
+        + '<div class="cards">'+fails.map(card).join('')+'</div>';
+    }
+    if((d.humanQueue||[]).length){
+      html += '<div class="seclabel"><span class="t">Waiting on a decision</span><span class="ln"></span><span class="c">'+d.humanQueue.length+'</span></div>'
+        + '<div class="hq">'+d.humanQueue.map(function(h){return '<div class="row"><span class="d"></span><b>'+esc(h.id)+'</b><span>— '+esc(h.title)+'</span></div>';}).join('')+'</div>';
+    }
+    html += '<div class="seclabel"><span class="t">'+(fails.length?'Verified':'All verified')+'</span><span class="ln"></span><span class="c">'+passes.length+'</span></div>'
+      + '<div class="cards">'+passes.map(card).join('')+'</div>';
+
+    app.innerHTML = html;
+
+    // wire: expand cards; first failing (or first) open
+    app.querySelectorAll('.card-head').forEach(function(h){ h.addEventListener('click', function(){ h.parentElement.classList.toggle('open'); }); });
+    var first = app.querySelector('.card.fail') || app.querySelector('.card');
+    if(first) first.classList.add('open');
+    // wire: tabs within each card
+    app.querySelectorAll('.card').forEach(function(c){
+      c.querySelectorAll('.tab').forEach(function(tab){
+        tab.addEventListener('click', function(e){ e.stopPropagation();
+          c.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===tab);});
+          c.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('on', p.getAttribute('data-p')===tab.getAttribute('data-t'));});
+        });
+      });
+    });
+  }
+
+  function emptyState(){
+    document.getElementById('app').innerHTML =
+      '<div class="empty"><span class="ei">'+svg('stack')+'</span>'
+      + '<h3>No run yet.</h3>'
+      + '<p>swarmstand runs your backlog through a verify gate and shows you exactly what changed — diff, checks and screenshots. Start a run:</p>'
+      + '<pre><span class="mono-c">npx</span> swarmstand        <span style="color:#7a828c"># run + open this board</span></pre>'
+      + '</div>';
+    document.getElementById('proj').textContent = '—';
+  }
+
+  function load(){
+    fetch('./data/status.json', {cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      .then(render).catch(emptyState);
+  }
+  load();
+})();
+</script>
+</body>
+</html>

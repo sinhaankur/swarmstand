@@ -1,0 +1,77 @@
+{
+  "project": "certifold-pilot",
+  "note": "Real Certifold tasks with machine-checkable definitions of done. The worker runs one at a time through the verify gate. 'safe' = swarm-safe (page-only, verifiable); 'human' = needs a decision first.",
+  "tasks": [
+    {
+      "id": "verify-landing",
+      "title": "Landing page is whole and healthy",
+      "class": "safe",
+      "touches": ["index.html"],
+      "route": "/",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "count", "selector": "#trust .tcard", "equals": 6, "desc": "6 trust cards" },
+        { "kind": "count", "selector": "#pricing .plan", "equals": 3, "desc": "3 pricing plans" },
+        { "kind": "count", "selector": "#faq .qa", "equals": 6, "desc": "6 FAQ items" },
+        { "kind": "textContains", "text": "This is the actual product", "desc": "real-screenshot section" },
+        { "kind": "click", "selector": "#faq .qa:first-child .q", "thenHasClass": "#faq .qa:first-child", "class": "open", "desc": "FAQ accordion opens" }
+      ],
+      "liveContains": "not per certificate"
+    },
+    {
+      "id": "verify-how",
+      "title": "How-it-works: swimlanes, renewal loop, corrective link",
+      "class": "safe",
+      "touches": ["how.html"],
+      "route": "/how.html",
+      "themes": ["light"],
+      "asserts": [
+        { "kind": "count", "selector": "#roles .rc", "equals": 6, "desc": "6 role cards" },
+        { "kind": "count", "selector": ".renew .cstep", "equals": 4, "desc": "4 renewal-cycle steps" },
+        { "kind": "exists", "selector": "a[href=\"/corrective.html\"]", "desc": "links to corrective actions" }
+      ],
+      "liveContains": "who stands where"
+    },
+    {
+      "id": "verify-corrective",
+      "title": "Corrective-action loop transitions open→responded→closed",
+      "class": "safe",
+      "touches": ["corrective.html"],
+      "route": "/corrective.html",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "count", "selector": ".finding", "equals": 3, "desc": "3 findings" },
+        { "kind": "click", "selector": "[data-respond=\"f1\"]", "thenTextIs": ".finding .status", "text": "RESPONDED", "desc": "member responds → RESPONDED" }
+      ],
+      "liveContains": "It’s a to-"
+    },
+    {
+      "id": "verify-sustain",
+      "title": "Sustainability dashboard chart + metric switch",
+      "class": "safe",
+      "touches": ["sustain.html"],
+      "route": "/sustain.html",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "count", "selector": "#metrics .metric", "equals": 4, "desc": "4 metric cards" },
+        { "kind": "exists", "selector": "#chart svg polyline.line", "desc": "chart line drawn" },
+        { "kind": "click", "selector": "#metrics .metric[data-k=\"water\"]", "thenTextIs": "#ch-title", "text": "Water", "desc": "switch metric → chart retitles" }
+      ],
+      "liveContains": "PHASE 2 PREVIEW"
+    },
+    {
+      "id": "verify-tech",
+      "title": "Tech page: stacks, integrations, Postman API",
+      "class": "safe",
+      "touches": ["tech.html"],
+      "route": "/tech.html",
+      "themes": ["light"],
+      "asserts": [
+        { "kind": "count", "selector": "#ints .int", "equals": 11, "desc": "11 integrations (DocuSign removed)" },
+        { "kind": "textContains", "text": "drive it from Postman", "desc": "Postman API section" },
+        { "kind": "textNotContains", "text": "DocuSign", "desc": "DocuSign removed" }
+      ],
+      "liveContains": "React 18"
+    }
+  ]
+}

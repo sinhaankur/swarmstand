@@ -1,0 +1,17 @@
+{
+  "name": "swarmstand",
+  "version": "0.1.0",
+  "description": "A local, no-black-box view of what your build agent did — run a backlog through a fresh-browser verify gate and see the diff, checks and screenshots in one board.",
+  "type": "module",
+  "bin": { "swarmstand": "bin/swarmstand.mjs" },
+  "scripts": {
+    "start": "node bin/swarmstand.mjs",
+    "board": "node bin/swarmstand.mjs --board"
+  },
+  "files": ["bin", "lib", "board"],
+  "keywords": ["ai-agents", "coding-agent", "verify", "diff", "dashboard", "playwright", "swarm", "orchestrator"],
+  "peerDependencies": { "playwright": "*" },
+  "peerDependenciesMeta": { "playwright": { "optional": true } },
+  "license": "MIT",
+  "author": "Ankur Sinha"
+}

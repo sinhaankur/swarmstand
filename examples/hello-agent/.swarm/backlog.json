@@ -1,0 +1,20 @@
+{
+  "project": "hello-agent",
+  "note": "A REAL agent worker. The `run` command invokes `claude -p` non-interactively, constrained to file edits (acceptEdits, Read/Write/Edit only — no Bash, no network), in the task's own git worktree. The agent adds the missing FAQ section; the gate verifies it exactly. Requires the `claude` CLI on PATH. Run: swarmstand --swarm --workers 1.",
+  "run": "claude -p \"Edit index.html: add a FAQ section immediately before the closing </main> tag. It must be <section class=\\\"faq\\\" id=\\\"faq\\\"> containing exactly two <div class=\\\"qa\\\"> items. Each .qa has a <div class=\\\"q\\\"> (the question) and a <div class=\\\"a\\\"> (the answer). Clicking the .q must toggle the class 'open' on its parent .qa — add an inline onclick that does this.parentElement.classList.toggle('open'). Write real question/answer copy about how a swarm worker builds in an isolated git worktree. Change nothing else.\" --permission-mode acceptEdits --allowedTools Read Write Edit --add-dir .",
+  "tasks": [
+    {
+      "id": "faq",
+      "title": "Agent builds the FAQ section (2 items, opens on click)",
+      "class": "safe",
+      "touches": ["index.html"],
+      "route": "/",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "exists", "selector": "#faq", "desc": "FAQ section exists" },
+        { "kind": "count", "selector": "#faq .qa", "equals": 2, "desc": "2 FAQ items" },
+        { "kind": "click", "selector": "#faq .qa:first-child .q", "thenHasClass": "#faq .qa:first-child", "class": "open", "desc": "FAQ opens on click" }
+      ]
+    }
+  ]
+}

@@ -47,21 +47,17 @@
   .install .cp:hover{opacity:1}
   .install .cp svg{width:13px;height:13px}
 
-  /* the real run-viz, rendered by JS into .heroViz-host */
+  /* ── the convergence viz: many worker threads fan up, merge through the gate, ship ── */
   .heroViz-host{display:grid;place-items:center}
-  .rv{position:relative;width:260px;height:260px}
-  @media(max-width:860px){.rv{width:220px;height:220px}}
-  .rv svg{overflow:visible;transform:rotate(-90deg)}
-  .rv .arc{transition:stroke-dashoffset 1100ms var(--ease),opacity 600ms var(--ease)}
-  .rv .sp{transition:opacity 700ms var(--ease)}
-  .rv .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:3px}
-  .rv .ctr .n{font-family:var(--display);font-weight:500;font-size:46px;line-height:1;letter-spacing:-.03em}
-  .rv .ctr .n i{font-style:normal;font-size:20px;color:var(--muted)}
-  .rv .ctr .c{font:700 9.5px/1 var(--mono);letter-spacing:.18em;color:var(--muted)}
-  .rv .lg{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:14px;display:flex;gap:14px;white-space:nowrap}
-  .rv .lg span{display:inline-flex;align-items:center;gap:6px;font:500 10px/1 var(--mono);color:var(--muted)}
-  .rv .lg i{width:8px;height:8px;border-radius:999px;background:var(--accent)}
-  .rv .lg span:nth-child(2) i{opacity:.5}
+  .conv{position:relative;width:300px;height:400px;margin:0}
+  @media(max-width:860px){.conv{width:260px;height:340px}}
+  .conv canvas{display:block;width:100%;height:100%}
+  .conv-cap{position:absolute;inset:0;pointer-events:none}
+  .conv-cap span{position:absolute;font:600 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+  .conv-cap .top{top:2%;left:50%;transform:translateX(-50%);color:var(--accent);display:flex;align-items:center;gap:7px}
+  .conv-cap .top .ship{width:7px;height:7px;border-radius:999px;background:var(--accent);box-shadow:0 0 12px 2px var(--accent)}
+  .conv-cap .gate{top:30%;right:2%;color:var(--muted)}
+  .conv-cap .base{bottom:1%;left:50%;transform:translateX(-50%)}
 
   /* ── the line: one honest sentence, big, set apart ── */
   .line{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:56px 0;margin-top:40px}
@@ -176,7 +172,16 @@
         <a class="btn" href="https://github.com/sinhaankur/swarmstand">View on GitHub</a>
       </div>
     </div>
-    <div class="heroViz-host"><div class="rv" id="rv"></div></div>
+    <div class="heroViz-host">
+      <figure class="conv" aria-label="Many parallel workers converging through the verify gate into one shipped result">
+        <canvas id="conv"></canvas>
+        <figcaption class="conv-cap">
+          <span class="top"><i class="ship"></i>shipped — verified</span>
+          <span class="gate">the gate</span>
+          <span class="base">worker threads, in parallel</span>
+        </figcaption>
+      </figure>
+    </div>
   </div></section>
 
   <!-- THE LINE -->
@@ -283,36 +288,128 @@
     this.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
     var b=this;setTimeout(function(){b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';},1300);}catch(e){}});
 
-  // ── the real run-viz: two concentric worker rings, the same thing the board draws ──
-  // two parallel workers, each a passing task; checks = inward spokes.
-  function buildViz(){
-    var S=260, cx=S/2, cy=S/2, GAP=0.06;
-    var lanes=[ {checks:10}, {checks:8} ];          // worker 0, worker 1 — both green
-    var ROUT=108, RING=26;
-    var pol=function(r,a){return [cx+r*Math.cos(a), cy+r*Math.sin(a)];};
-    var guides='',arcs='',spokes='',order=0;
-    lanes.forEach(function(L,li){
-      var R=ROUT-li*RING, span=Math.PI*2-GAP;       // one task fills its ring
-      guides+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="7" opacity=".4"/>';
-      var a0=0,a1=span,p0=pol(R,a0),p1=pol(R,a1),large=span>Math.PI?1:0,len=R*span;
-      arcs+='<path class="arc" d="M'+p0[0].toFixed(2)+','+p0[1].toFixed(2)+' A'+R+','+R+' 0 '+large+' 1 '+p1[0].toFixed(2)+','+p1[1].toFixed(2)+'" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+len.toFixed(1)+'" stroke-dashoffset="'+len.toFixed(1)+'" style="transition-delay:'+(li*160)+'ms"/>';
-      for(var si=0;si<L.checks;si++){
-        var sa=a0+span*((si+0.5)/L.checks),pA=pol(R-11,sa),pB=pol(R-3,sa);
-        spokes+='<line class="sp" x1="'+pA[0].toFixed(2)+'" y1="'+pA[1].toFixed(2)+'" x2="'+pB[0].toFixed(2)+'" y2="'+pB[1].toFixed(2)+'" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" opacity="0" style="transition-delay:'+(li*160+250+si*20)+'ms"/>';
-        order++;
+  // ── the convergence viz ──
+  // Many fine threads = parallel worker tasks. They fan out across the base, flow UP with
+  // organic curves, converge through the GATE waist, and merge into one SHIPPED node at
+  // the top. Colour bands = lanes. A few threads fail: they turn red and stop at the gate,
+  // never reaching the ship — honest, the way the board is honest.
+  (function convergence(){
+    var cv=document.getElementById('conv'); if(!cv) return;
+    var ctx=cv.getContext('2d');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // five lane hues (gold → green → teal → violet → coral), graded like the reference
+    var LANES=[ [214,160,60], [120,190,70], [70,180,170], [150,110,220], [230,110,95] ];
+    var threads=[], W=0, H=0, DPR=1, ship, gateY, baseY, cx;
+
+    function readCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+    function build(){
+      var r=cv.getBoundingClientRect(); DPR=Math.min(window.devicePixelRatio||1,2);
+      W=r.width; H=r.height; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+      cx=W/2; ship={x:cx,y:H*0.085}; gateY=H*0.34; baseY=H*0.97;
+      threads=[];
+      var perLane=18;                       // threads per worker lane
+      LANES.forEach(function(col,li){
+        var laneCenter = (li+0.5)/LANES.length;           // 0..1 across the base
+        for(var i=0;i<perLane;i++){
+          var t=(i/(perLane-1))-0.5;                       // -0.5..0.5 within the lane
+          var spreadBase = 0.14;                           // how wide the lane fans at the base
+          var bx = (laneCenter + t*spreadBase) * W;        // base x — the wide fan
+          // a gentle lane offset at the gate so lanes stay as visible bands through the waist
+          var gxJitter = (li-(LANES.length-1)/2)*4 + t*10;
+          // one or two threads per lane "fail" — stop at the gate, go red
+          var fail = (li%2===0 && i===perLane-2);
+          threads.push({ col:col, bx:bx, baseY:baseY, gateX:cx+gxJitter, gateY:gateY,
+            shipX:ship.x, shipY:ship.y, wob:(Math.random()-0.5)*18, seed:Math.random()*6.28,
+            fail:fail, delay:(li*0.05 + i*0.012) });
+        }
+      });
+    }
+
+    // a thread's point at parameter p (0 base → 1 ship), via two bézier legs through the gate
+    function pt(th,p){
+      // leg 1: base → gate (the converging fan). leg 2: gate → ship (the tight neck).
+      function bez(p0,p1,p2,p3,u){ var m=1-u; return m*m*m*p0+3*m*m*u*p1+3*m*u*u*p2+u*u*u*p3; }
+      if(p<=0.55){
+        var u=p/0.55;
+        var x=bez(th.bx, th.bx+(th.gateX-th.bx)*0.2+th.wob, th.gateX+th.wob*0.4, th.gateX, u);
+        var y=bez(th.baseY, th.baseY-(th.baseY-th.gateY)*0.55, th.gateY+(th.baseY-th.gateY)*0.12, th.gateY, u);
+        return [x,y];
+      } else {
+        var u2=(p-0.55)/0.45;
+        var x2=bez(th.gateX, th.gateX+th.wob*0.3, th.shipX+(th.gateX-th.shipX)*0.08, th.shipX, u2);
+        var y2=bez(th.gateY, th.gateY-(th.gateY-th.shipY)*0.5, th.shipY+(th.gateY-th.shipY)*0.1, th.shipY, u2);
+        return [x2,y2];
       }
-    });
-    document.getElementById('rv').innerHTML=
-      '<svg width="'+S+'" height="'+S+'" viewBox="0 0 '+S+' '+S+'">'+guides+arcs+spokes+'</svg>'
-      +'<div class="ctr"><div class="n">100<i>%</i></div><div class="c">VERIFIED</div></div>'
-      +'<div class="lg"><span><i></i>worker 1</span><span><i></i>worker 2</span></div>';
-    // animate in next frame
-    requestAnimationFrame(function(){requestAnimationFrame(function(){
-      document.querySelectorAll('#rv .arc').forEach(function(a){a.style.strokeDashoffset='0';});
-      document.querySelectorAll('#rv .sp').forEach(function(s){s.setAttribute('opacity','1');});
-    });});
-  }
-  buildViz();
+    }
+
+    function drawThread(th,prog){
+      var end = th.fail ? Math.min(prog, 0.55) : prog;     // failed threads stop at the gate
+      if(end<=0.001) return;
+      ctx.beginPath();
+      var steps=46, started=false;
+      for(var s=0;s<=steps;s++){
+        var p=(s/steps)*end; var xy=pt(th,p);
+        if(!started){ ctx.moveTo(xy[0],xy[1]); started=true; } else ctx.lineTo(xy[0],xy[1]);
+      }
+      var c=th.col;
+      if(th.fail){
+        var bad=readCss('--bad')||'#f0695f';
+        ctx.strokeStyle=bad; ctx.globalAlpha=0.8; ctx.lineWidth=1.1;
+      } else {
+        // fade from lane colour at the base to the accent as it nears the ship
+        var alpha=0.14+0.5*end;
+        ctx.strokeStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+alpha.toFixed(3)+')';
+        ctx.globalAlpha=1; ctx.lineWidth=0.9;
+      }
+      ctx.lineCap='round'; ctx.stroke(); ctx.globalAlpha=1;
+      // a red tick where a failed thread stops
+      if(th.fail && end>=0.54){ var e=pt(th,0.55); var bad2=readCss('--bad')||'#f0695f';
+        ctx.fillStyle=bad2; ctx.beginPath(); ctx.arc(e[0],e[1],2,0,6.2832); ctx.fill(); }
+    }
+
+    var start=null, done=false;
+    function frame(ts){
+      if(start===null) start=ts;
+      var el=(ts-start)/1000;
+      ctx.clearRect(0,0,W,H);
+      // faint gate line
+      var line=readCss('--line')||'#2a2e36';
+      ctx.strokeStyle=line; ctx.globalAlpha=.5; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(cx-54,gateY); ctx.lineTo(cx+54,gateY); ctx.stroke(); ctx.globalAlpha=1;
+
+      var allDone=true;
+      threads.forEach(function(th){
+        var local=Math.max(0,(el-th.delay)/1.6);          // 1.6s to draw a thread
+        var prog=reduce?1:Math.min(1, local<0?0:(1-Math.pow(1-Math.min(local,1),3)));
+        if(prog<1) allDone=false;
+        drawThread(th, prog);
+      });
+
+      // the ship node — ignites as threads arrive
+      var arrive=reduce?1:Math.min(1, Math.max(0,(el-0.9)/1.4));
+      var accent=readCss('--accent')||'#a3e635';
+      var glow=6+arrive*16 + (reduce?0:Math.sin(el*2)*2);
+      ctx.save();
+      ctx.shadowColor=accent; ctx.shadowBlur=glow;
+      ctx.fillStyle=accent; ctx.globalAlpha=0.35+0.65*arrive;
+      ctx.beginPath(); ctx.arc(ship.x,ship.y,3+arrive*2.2,0,6.2832); ctx.fill();
+      ctx.restore();
+
+      if(reduce||allDone){ if(reduce){return;} if(!done){done=true;} }
+      // keep a gentle ship pulse going after draw-in
+      if(reduce) return;
+      requestAnimationFrame(frame);
+    }
+
+    function go(){ build(); start=null; done=false; requestAnimationFrame(frame); }
+    go();
+    var rt; window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(go,180);});
+    // re-tint on theme change (colours come from CSS)
+    new MutationObserver(function(){ if(reduce){ ctx.clearRect(0,0,W,H); build(); start=performance.now()-9999; frame(performance.now()); } })
+      .observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  })();
 </script>
 </body>
 </html>

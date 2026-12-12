@@ -1,0 +1,48 @@
+/* swarmstand design system — one accent, consistent rhythm, light + dark.
+   Dense product UI needs a locked DS so nothing re-invents itself per screen. */
+:root{
+  --ink:#0f1115; --paper:#ffffff; --soft:#f6f7f9; --soft2:#eef0f3; --line:#e4e6ea;
+  --muted:#6b7280; --faint:#9aa1ab;
+  --accent:#4d7c0f; --accent-soft:rgba(77,124,15,.10);   /* one accent, used sparingly */
+  --ok:#2f6d3b; --ok-soft:rgba(47,109,59,.10);
+  --warn:#b06a00; --warn-soft:rgba(176,106,0,.10);
+  --bad:#c0362c; --bad-soft:rgba(192,54,44,.09);
+  --add:#1f8a53; --add-bg:rgba(31,138,83,.10);
+  --del:#c0362c; --del-bg:rgba(192,54,44,.09);
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(0.16,1,0.3,1); --fast:140ms; --base:260ms;
+  --r:14px; --r-sm:10px; --r-lg:18px;
+  --shadow:0 18px 40px -26px rgba(16,20,26,.4);
+  --shadow-sm:0 10px 22px -16px rgba(16,20,26,.3);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --ink:#eef0f3; --paper:#15171b; --soft:#101216; --soft2:#1d2026; --line:#2a2e36;
+  --muted:#9aa1ab; --faint:#6b7280;
+  --accent:#a3e635; --accent-soft:rgba(163,230,53,.12);
+  --ok:#49c07d; --ok-soft:rgba(73,192,125,.14);
+  --warn:#e0a44a; --warn-soft:rgba(224,164,74,.14);
+  --bad:#f0695f; --bad-soft:rgba(240,105,95,.12);
+  --add:#49c07d; --add-bg:rgba(73,192,125,.12);
+  --del:#f0695f; --del-bg:rgba(240,105,95,.12);
+  --shadow:0 18px 40px -26px rgba(0,0,0,.7);
+  --shadow-sm:0 10px 22px -16px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:15px/1.5 var(--sans);color:var(--ink);background:var(--soft);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+svg{display:block}
+::selection{background:var(--accent-soft)}
+
+/* primitives */
+.mono{font-family:var(--mono)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  border-radius:var(--r-sm);padding:9px 14px;font:600 13.5px/1 var(--sans);cursor:pointer;text-decoration:none;
+  transition:border-color var(--fast) var(--ease),background var(--fast) var(--ease),transform var(--fast) var(--ease)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn svg{width:15px;height:15px}
+.pill{display:inline-flex;align-items:center;gap:6px;font:700 10px/1 var(--mono);letter-spacing:.04em;padding:5px 8px;border-radius:999px}

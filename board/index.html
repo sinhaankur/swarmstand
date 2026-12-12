@@ -22,7 +22,33 @@
   .icon-btn:hover{border-color:var(--muted)}
   .icon-btn svg{width:16px;height:16px}
 
-  /* header / summary (supervise, don't report: needs-me first) */
+  /* ── hero data-viz: a radial map of the whole run ── */
+  .hero{position:relative;margin:22px 0 6px;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
+    background:radial-gradient(130% 100% at 50% -10%, color-mix(in srgb,var(--accent-soft) 55%,transparent), transparent 60%), var(--paper)}
+  :root[data-theme="dark"] .hero{background:radial-gradient(130% 120% at 50% -20%, rgba(163,230,53,.10), transparent 55%), #0c0e12}
+  .hero-grid{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:26px 30px}
+  @media(max-width:720px){.hero-grid{grid-template-columns:1fr;justify-items:center;text-align:center}}
+  .hero-viz{position:relative;width:188px;height:188px;flex:none}
+  .hero-viz svg{overflow:visible;transform:rotate(-90deg)}
+  .hero-viz .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .hero-viz .center .big{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1}
+  .hero-viz .center .cap{font:700 9.5px/1 var(--mono);letter-spacing:.14em;color:var(--muted);margin-top:5px}
+  .hero-viz .seg-arc{transition:stroke-dashoffset 900ms var(--ease),opacity 500ms var(--ease)}
+  .hero-viz .spoke{transition:opacity 600ms var(--ease),transform 600ms var(--ease);transform-origin:center}
+  .hero-info .eyebrow{font:700 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--accent);margin:0 0 10px;text-transform:uppercase}
+  .hero-info h1{font-size:clamp(23px,3vw,33px);letter-spacing:-.035em;margin:0 0 8px;font-weight:800;line-height:1.04}
+  .hero-info .sub{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0 0 16px;max-width:52ch}
+  .hero-stats{display:flex;gap:22px;flex-wrap:wrap}
+  .hero-stats .s .n{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .hero-stats .s .n.ok{color:var(--ok)} .hero-stats .s .n.bad{color:var(--bad)} .hero-stats .s .n.warn{color:var(--warn)}
+  .hero-stats .s .l{font-size:11px;color:var(--muted);margin-top:3px}
+  .hero-legend{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;font:600 11px/1 var(--mono);color:var(--muted)}
+  .hero-legend span{display:inline-flex;align-items:center;gap:6px}
+  .hero-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .hero-when{font:600 11px/1.5 var(--mono);color:var(--muted);margin-top:14px}
+  .hero-when b{color:var(--ink)}
+
+  /* header / summary (legacy summary kept for empty fallback) */
   .head{padding:30px 0 4px}
   .head h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin:0 0 6px;font-weight:800}
   .head .sub{color:var(--muted);font-size:14px;margin:0}
@@ -75,17 +101,44 @@
   .panel{display:none;padding:14px 18px 18px}
   .panel.on{display:block}
 
-  /* DIFF — front and centre, the main value */
-  .diff-files{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  .diff-file{font:600 11.5px/1 var(--mono);border:1px solid var(--line);border-radius:999px;padding:6px 10px;display:inline-flex;gap:8px;align-items:center}
-  .diff-file .add{color:var(--add)} .diff-file .del{color:var(--del)}
-  pre.diff{margin:0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--soft);overflow:auto;max-height:420px;font:12px/1.65 var(--mono);padding:0}
-  pre.diff .ln{display:block;padding:0 14px;white-space:pre}
-  pre.diff .hunk{color:var(--muted);background:color-mix(in srgb,var(--accent-soft) 60%,transparent)}
-  pre.diff .add{color:var(--add);background:var(--add-bg)}
-  pre.diff .del{color:var(--del);background:var(--del-bg)}
-  pre.diff .meta{color:var(--faint)}
-  .nodiff{font-size:13px;color:var(--muted);padding:8px 0}
+  /* ── DIFF — the control point, best-in-class ── */
+  .diff-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .diff-toolbar .totals{font:700 12px/1 var(--mono);display:inline-flex;gap:8px;align-items:center}
+  .diff-toolbar .totals .add{color:var(--add)} .diff-toolbar .totals .del{color:var(--del)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
+  .seg button{font:600 11px/1 var(--mono);color:var(--muted);background:none;border:0;padding:7px 11px;cursor:pointer;transition:background var(--fast) var(--ease),color var(--fast) var(--ease)}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+
+  .dfile{border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;margin-bottom:10px;background:var(--paper)}
+  .dfile-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--soft);border-bottom:1px solid var(--line);cursor:pointer}
+  .dfile.collapsed .dfile-head{border-bottom:0}
+  .dfile-head .fchev{color:var(--muted);transition:transform var(--base) var(--ease)}
+  .dfile.collapsed .dfile-head .fchev{transform:rotate(-90deg)}
+  .dfile-head .fchev svg{width:14px;height:14px}
+  .dfile-head .fname{font:650 12.5px/1 var(--mono);letter-spacing:-.01em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dfile-head .fstat{font:700 11px/1 var(--mono);display:inline-flex;gap:7px}
+  .dfile-head .fstat .add{color:var(--add)} .dfile-head .fstat .del{color:var(--del)}
+  .dfile-head .copy{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;color:var(--muted);cursor:pointer}
+  .dfile-head .copy:hover{color:var(--ink);border-color:var(--muted)}
+  .dfile-head .copy svg{width:13px;height:13px}
+  .dfile-body{overflow:auto;max-height:460px}
+  .dfile.collapsed .dfile-body{display:none}
+
+  /* unified rows */
+  table.dtable{border-collapse:collapse;width:100%;font:12px/1.6 var(--mono)}
+  table.dtable td{padding:0;vertical-align:top}
+  td.gut{width:1%;white-space:nowrap;text-align:right;padding:0 8px;color:var(--faint);user-select:none;background:var(--soft);border-right:1px solid var(--line);font-size:11px}
+  td.sign{width:14px;text-align:center;user-select:none;color:var(--faint)}
+  td.code{padding:0 12px 0 4px;white-space:pre-wrap;word-break:break-word;width:100%}
+  tr.add td.code{background:var(--add-bg)} tr.add td.sign{color:var(--add)} tr.add td.gut{background:color-mix(in srgb,var(--add-bg) 60%,var(--soft))}
+  tr.del td.code{background:var(--del-bg)} tr.del td.sign{color:var(--del)} tr.del td.gut{background:color-mix(in srgb,var(--del-bg) 60%,var(--soft))}
+  tr.hunk td{background:var(--accent-soft);color:var(--muted);padding:3px 12px;font-size:11px}
+  /* split view */
+  table.dtable.split td.side{width:50%;border-right:1px solid var(--line)}
+  table.dtable.split td.side.r{border-right:0}
+  .copied{color:var(--ok)!important}
+  .nodiff{font-size:13px;color:var(--muted);padding:14px;border:1px dashed var(--line);border-radius:var(--r-sm);text-align:center}
 
   /* checks */
   .ck{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;border-top:1px solid var(--line)}
@@ -159,6 +212,7 @@
     moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z"/>',
     chev:'<path d="m6 9 6 6 6-6"/>',
     diff:'<path d="M12 3v18M5 8l-2 2 2 2M19 14l2-2-2-2"/><path d="M3 10h6M15 10h6"/>',
+    copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
     build:'<path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/>',
     gate:'<path d="M12 3 4 6v5c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
     shot:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/>',
@@ -166,6 +220,7 @@
     user:'<circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
     rocket:'<path d="M5 13c-1 3 0 5 0 5s2 1 5 0M12 15 9 12c1-5 4-8 9-9 .5 4-2 8-6 9ZM15 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>'
   };
+  window.__ssIcons = I;
   function svg(n,w){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.6)+'" stroke-linecap="round" stroke-linejoin="round">'+(I[n]||'')+'</svg>'; }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
@@ -181,26 +236,125 @@
   });
   document.getElementById('refresh').addEventListener('click', load);
 
-  // ── colour a unified diff ──
-  function renderDiff(patch){
-    if(!patch) return '<p class="nodiff">No code changes captured for this task.</p>';
-    var lines = patch.split('\n').map(function(l){
-      var cls = '';
-      if(/^@@/.test(l)) cls='hunk'; else if(/^\+\+\+|^---|^diff |^index /.test(l)) cls='meta';
-      else if(/^\+/.test(l)) cls='add'; else if(/^-/.test(l)) cls='del';
-      return '<span class="ln '+cls+'">'+esc(l||' ')+'</span>';
-    }).join('');
-    return '<pre class="diff">'+lines+'</pre>';
+  // ── parse a unified patch into files → hunks → lines (with old/new line numbers) ──
+  function parsePatch(patch){
+    if(!patch) return [];
+    var files=[], cur=null, oldN=0, newN=0;
+    patch.split('\n').forEach(function(l){
+      var m;
+      if(/^diff --git /.test(l)){ cur={name:'', rows:[], add:0, del:0, raw:[]}; files.push(cur);
+        var mm=l.match(/ b\/(.+)$/); if(mm) cur.name=mm[1]; return; }
+      if(!cur){ cur={name:'', rows:[], add:0, del:0, raw:[]}; files.push(cur); }
+      cur.raw.push(l);
+      if(/^\+\+\+ /.test(l)){ var mn=l.match(/^\+\+\+ b?\/?(.+)$/); if(mn&&mn[1]!=='/dev/null') cur.name=mn[1]; return; }
+      if(/^--- /.test(l)) return;
+      if(/^index |^new file|^deleted file|^similarity|^rename/.test(l)) return;
+      if((m=l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/))){
+        oldN=+m[1]; newN=+m[2]; cur.rows.push({t:'hunk', text:l}); return;
+      }
+      if(/^\+/.test(l)){ cur.rows.push({t:'add', newN:newN++, text:l.slice(1)}); cur.add++; }
+      else if(/^-/.test(l)){ cur.rows.push({t:'del', oldN:oldN++, text:l.slice(1)}); cur.del++; }
+      else { cur.rows.push({t:'ctx', oldN:oldN++, newN:newN++, text:l.replace(/^ /,'')}); }
+    });
+    return files.filter(function(f){ return f.rows.length; });
   }
 
-  function ring(pct){
-    var r=28, c=2*Math.PI*r, off=c*(1-pct/100);
-    var col = pct===100?'var(--ok)':pct>=60?'var(--accent)':'var(--warn)';
-    return '<div class="ring"><svg width="64" height="64">'
-      + '<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="var(--soft2)" stroke-width="7"/>'
-      + '<circle cx="32" cy="32" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+c.toFixed(1)+'" stroke-dashoffset="'+off.toFixed(1)+'"/>'
-      + '</svg><span class="pct">'+pct+'%</span></div>';
+  // unified table for one file
+  function unifiedTable(f){
+    var rows = f.rows.map(function(r){
+      if(r.t==='hunk') return '<tr class="hunk"><td colspan="3">'+esc(r.text)+'</td></tr>';
+      var sign = r.t==='add'?'+':r.t==='del'?'−':'';
+      return '<tr class="'+r.t+'">'
+        + '<td class="gut">'+(r.oldN||'')+'</td><td class="gut">'+(r.newN||'')+'</td>'
+        + '<td class="code"><span class="sign">'+sign+'</span>'+esc(r.text||' ')+'</td></tr>';
+    }).join('');
+    return '<table class="dtable"><tbody>'+rows+'</tbody></table>';
   }
+  // split (side-by-side) table
+  function splitTable(f){
+    var rows=''; var i=0, R=f.rows;
+    while(i<R.length){
+      var r=R[i];
+      if(r.t==='hunk'){ rows+='<tr class="hunk"><td colspan="4">'+esc(r.text)+'</td></tr>'; i++; continue; }
+      if(r.t==='ctx'){ rows+='<tr><td class="gut">'+(r.oldN||'')+'</td><td class="code side">'+esc(r.text||' ')+'</td><td class="gut">'+(r.newN||'')+'</td><td class="code side r">'+esc(r.text||' ')+'</td></tr>'; i++; continue; }
+      // pair consecutive del/add
+      var dels=[], adds=[];
+      while(i<R.length && R[i].t==='del'){ dels.push(R[i]); i++; }
+      while(i<R.length && R[i].t==='add'){ adds.push(R[i]); i++; }
+      var n=Math.max(dels.length, adds.length);
+      for(var k=0;k<n;k++){
+        var d=dels[k], a=adds[k];
+        rows+='<tr>'
+          + (d?'<td class="gut">'+(d.oldN||'')+'</td><td class="code side del">'+esc(d.text||' ')+'</td>':'<td class="gut"></td><td class="code side"></td>')
+          + (a?'<td class="gut">'+(a.newN||'')+'</td><td class="code side r add">'+esc(a.text||' ')+'</td>':'<td class="gut"></td><td class="code side r"></td>')
+          + '</tr>';
+      }
+    }
+    return '<table class="dtable split"><tbody>'+rows+'</tbody></table>';
+  }
+
+  function renderDiff(patch, mode, tid){
+    var files = parsePatch(patch);
+    if(!files.length) return '<p class="nodiff">No code changes captured for this task.</p>';
+    var add=files.reduce(function(s,f){return s+f.add;},0), del=files.reduce(function(s,f){return s+f.del;},0);
+    var toolbar = '<div class="diff-toolbar"><span class="totals"><span class="add">+'+add+'</span><span class="del">−'+del+'</span>'
+      + '<span style="color:var(--muted)">· '+files.length+' file'+(files.length>1?'s':'')+'</span></span>'
+      + '<span class="seg" data-diffseg="'+tid+'"><button class="'+(mode!=='split'?'on':'')+'" data-mode="unified">Unified</button><button class="'+(mode==='split'?'on':'')+'" data-mode="split">Split</button></span></div>';
+    var body = files.map(function(f,idx){
+      var table = mode==='split' ? splitTable(f) : unifiedTable(f);
+      return '<div class="dfile" data-dfile="'+tid+'-'+idx+'">'
+        + '<div class="dfile-head"><span class="fchev">'+svg('chev')+'</span>'
+          + '<span class="fname">'+esc(f.name||'(file)')+'</span>'
+          + '<span class="fstat"><span class="add">+'+f.add+'</span><span class="del">−'+f.del+'</span></span>'
+          + '<button class="copy" title="Copy patch" data-copy="'+idx+'">'+svg('copy')+'</button></div>'
+        + '<div class="dfile-body">'+table+'</div></div>';
+    }).join('');
+    return toolbar + body;
+  }
+
+  // ── the hero data-viz: a radial map of the run ──
+  // outer ring = tasks (arc length ∝ #checks), coloured pass/fail; inner spokes = each
+  // check (green pass / red fail), radiating out. Beautiful + meaningful.
+  function heroViz(d){
+    var S=188, cx=S/2, cy=S/2, R=74, GAP=0.045; // radians gap between tasks
+    var tasks = d.results;
+    var totalChecks = tasks.reduce(function(s,t){return s+(t.steps||[]).length;},0) || 1;
+    var ang = -0; // we rotate the whole svg -90° in CSS so 0 starts at top
+    var full = Math.PI*2 - GAP*tasks.length;
+    var arcs='', spokes='';
+    var pol = function(r,a){ return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; };
+    tasks.forEach(function(t,ti){
+      var checks=(t.steps||[]).length||1;
+      var span = full*(checks/totalChecks);
+      var a0=ang, a1=ang+span;
+      // task arc
+      var ok=t.ok, col= ok?'var(--accent)':'var(--bad)';
+      var p0=pol(R,a0), p1=pol(R,a1);
+      var large = span>Math.PI?1:0;
+      var len = R*span; // path length for dash animation
+      arcs += '<path class="seg-arc" d="M'+p0[0].toFixed(2)+','+p0[1].toFixed(2)+' A'+R+','+R+' 0 '+large+' 1 '+p1[0].toFixed(2)+','+p1[1].toFixed(2)+'" '
+        + 'fill="none" stroke="'+col+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+len.toFixed(1)+'" stroke-dashoffset="'+len.toFixed(1)+'" style="transition-delay:'+(ti*110)+'ms" data-len="'+len.toFixed(1)+'"/>';
+      // check spokes inside the arc
+      var steps=t.steps||[];
+      steps.forEach(function(s,si){
+        var sa = a0 + span*((si+0.5)/Math.max(steps.length,1));
+        var r0=R-14, r1=R-4; var pA=pol(r0,sa), pB=pol(r1,sa);
+        spokes += '<line class="spoke" x1="'+pA[0].toFixed(2)+'" y1="'+pA[1].toFixed(2)+'" x2="'+pB[0].toFixed(2)+'" y2="'+pB[1].toFixed(2)+'" '
+          + 'stroke="'+(s.ok?'var(--ok)':'var(--bad)')+'" stroke-width="2.4" stroke-linecap="round" opacity="0" style="transition-delay:'+(ti*110+200+si*18)+'ms"/>';
+      });
+      ang = a1 + GAP;
+    });
+    var pct = d.total ? Math.round((d.passed/d.total)*100) : 0;
+    return '<div class="hero-viz">'
+      + '<svg width="'+S+'" height="'+S+'">'
+        + '<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="9" opacity=".5"/>'
+        + arcs + spokes
+      + '</svg>'
+      + '<div class="center"><div class="big">'+pct+'<span style="font-size:16px">%</span></div><div class="cap">VERIFIED</div></div>'
+      + '</div>';
+  }
+
+  function ring(pct){ /* kept for fallback */ return ''; }
 
   function card(t){
     var diffFiles = (t.diff&&t.diff.files||[]).map(function(f){
@@ -236,7 +390,7 @@
           + '<button class="tab" data-t="act">Activity</button>'
           + '<button class="tab" data-t="shot">Screens<span class="b">'+(t.screenshots||[]).length+'</span></button>'
         + '</div>'
-        + '<div class="panel on" data-p="diff">'+(diffFiles?'<div class="diff-files">'+diffFiles+'</div>':'')+renderDiff(t.diff&&t.diff.patch)+'</div>'
+        + '<div class="panel on" data-p="diff" data-diffhost="'+t.id+'">'+renderDiff(t.diff&&t.diff.patch, 'unified', t.id)+'</div>'
         + '<div class="panel" data-p="checks">'+checks+'</div>'
         + '<div class="panel" data-p="act">'+acts+'</div>'
         + '<div class="panel" data-p="shot"><div class="shots">'+(shots||'<p class="nodiff">No screenshots.</p>')+'</div></div>'
@@ -252,17 +406,22 @@
     var passes = d.results.filter(function(r){return r.ok;});
     var when = new Date(d.ranAt);
 
-    var html = '<div class="head"><h1>Here’s exactly what the build agent did.</h1>'
-      + '<p class="sub">Every task went through a verify gate — a fresh browser checking the live result. See the diff, the checks, and the screenshots. Nothing hidden.</p></div>'
-      + '<div class="summary">'+ring(pct)
-        + '<div class="stat">'
+    var html = '<div class="hero"><div class="hero-grid">'
+      + heroViz(d)
+      + '<div class="hero-info">'
+        + '<p class="eyebrow">What the build agent did</p>'
+        + '<h1>'+(d.failed? d.failed+' need'+(d.failed>1?'':'s')+' you.' : 'Everything verified.')+'</h1>'
+        + '<p class="sub">Each task ran through a verify gate — a fresh browser checking the live result in light and dark. Every circle below is one task; every spoke is one check. Open a task to read the diff.</p>'
+        + '<div class="hero-stats">'
           + '<div class="s"><div class="n ok">'+d.passed+'</div><div class="l">passed</div></div>'
           + '<div class="s"><div class="n '+(d.failed?'bad':'')+'">'+d.failed+'</div><div class="l">failing</div></div>'
           + '<div class="s"><div class="n '+((d.humanQueue||[]).length?'warn':'')+'">'+(d.humanQueue||[]).length+'</div><div class="l">need you</div></div>'
-          + '<div class="s"><div class="n">'+d.total+'</div><div class="l">total</div></div>'
+          + '<div class="s"><div class="n">'+d.total+'</div><div class="l">tasks</div></div>'
         + '</div>'
-        + '<div class="when">ran <b>'+when.toLocaleString()+'</b><br>by '+esc(d.by||'swarmstand')+'</div>'
-      + '</div>';
+        + '<div class="hero-legend"><span><i style="background:var(--accent)"></i>task passed</span><span><i style="background:var(--bad)"></i>task failed</span><span><i style="background:var(--ok)"></i>check ✓</span></div>'
+        + '<div class="hero-when">ran <b>'+when.toLocaleString()+'</b> · by '+esc(d.by||'swarmstand')+'</div>'
+      + '</div>'
+    + '</div></div>';
 
     // needs-me first (failures), then human queue, then the rest
     if(fails.length){
@@ -278,10 +437,14 @@
 
     app.innerHTML = html;
 
+    // patch lookup for the unified/split toggle + copy
+    var PATCH = {}; d.results.forEach(function(r){ PATCH[r.id] = r.diff && r.diff.patch || ''; });
+
     // wire: expand cards; first failing (or first) open
     app.querySelectorAll('.card-head').forEach(function(h){ h.addEventListener('click', function(){ h.parentElement.classList.toggle('open'); }); });
     var first = app.querySelector('.card.fail') || app.querySelector('.card');
     if(first) first.classList.add('open');
+
     // wire: tabs within each card
     app.querySelectorAll('.card').forEach(function(c){
       c.querySelectorAll('.tab').forEach(function(tab){
@@ -291,7 +454,43 @@
         });
       });
     });
+
+    // wire: the pro diff viewer — unified/split, per-file collapse, copy
+    wireDiffs(app, PATCH);
+
+    // animate the hero viz in (arcs draw, spokes fade/grow)
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      app.querySelectorAll('.hero-viz .seg-arc').forEach(function(a){ a.style.strokeDashoffset='0'; });
+      app.querySelectorAll('.hero-viz .spoke').forEach(function(s){ s.setAttribute('opacity','1'); });
+    });});
   }
+
+  // delegated diff interactions (survives re-render of a diff host)
+  function wireDiffs(root, PATCH){
+    // unified ↔ split
+    root.querySelectorAll('[data-diffseg]').forEach(function(seg){
+      seg.querySelectorAll('button').forEach(function(btn){
+        btn.addEventListener('click', function(e){ e.stopPropagation();
+          var tid = seg.getAttribute('data-diffseg'); var mode = btn.getAttribute('data-mode');
+          var host = root.querySelector('[data-diffhost="'+tid+'"]');
+          if(host){ host.innerHTML = renderDiff(PATCH[tid]||'', mode, tid); wireFiles(host); wireSeg(host, PATCH); }
+        });
+      });
+    });
+    root.querySelectorAll('.dfile').forEach(bindFile);
+    function wireSeg(h, P){ h.querySelectorAll('[data-diffseg]').forEach(function(seg){ seg.querySelectorAll('button').forEach(function(btn){ btn.addEventListener('click', function(e){e.stopPropagation(); var tid=seg.getAttribute('data-diffseg'); var mode=btn.getAttribute('data-mode'); var host=root.querySelector('[data-diffhost="'+tid+'"]'); if(host){host.innerHTML=renderDiff(PATCH[tid]||'',mode,tid); wireFiles(host); wireSeg(host,P);} }); }); }); }
+    function wireFiles(h){ h.querySelectorAll('.dfile').forEach(bindFile); }
+  }
+  function bindFile(df){
+    var head = df.querySelector('.dfile-head');
+    head.addEventListener('click', function(e){ if(e.target.closest('.copy')) return; df.classList.toggle('collapsed'); });
+    var copy = df.querySelector('.copy');
+    if(copy) copy.addEventListener('click', function(e){ e.stopPropagation();
+      var text = Array.prototype.map.call(df.querySelectorAll('td.code'), function(td){return td.textContent;}).join('\n');
+      try{ navigator.clipboard.writeText(text); copy.classList.add('copied'); copy.innerHTML = svgC('check'); setTimeout(function(){copy.classList.remove('copied'); copy.innerHTML=svgC('copy');},1200);}catch(err){}
+    });
+  }
+  function svgC(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+(window.__ssIcons&&window.__ssIcons[n]||'')+'</svg>'; }
 
   function emptyState(){
     document.getElementById('app').innerHTML =

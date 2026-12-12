@@ -26,6 +26,12 @@
   .hero{position:relative;padding:76px 0 40px;text-align:center;overflow:clip}
   .hero-glow{position:absolute;inset:-30% -10% auto -10%;height:560px;z-index:-1;pointer-events:none;
     background:radial-gradient(60% 70% at 50% 0%, var(--accent-soft), transparent 70%)}
+  /* live animated radial viz behind the headline */
+  .hero-viz{position:absolute;top:-70px;left:50%;transform:translateX(-50%);width:460px;height:460px;z-index:-1;pointer-events:none;opacity:.5}
+  @media(max-width:640px){.hero-viz{width:340px;height:340px;top:-40px;opacity:.38}}
+  .hero-viz svg{overflow:visible;transform:rotate(-90deg)}
+  .hero-viz .arc{transition:stroke-dashoffset 1200ms var(--ease)}
+  .hero-viz .sp{transition:opacity 700ms var(--ease)}
   .tag{display:inline-flex;align-items:center;gap:8px;font:700 11px/1 var(--mono);letter-spacing:.08em;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:8px 13px;margin-bottom:22px}
   .hero h1{font-size:clamp(34px,6vw,64px);line-height:1.02;letter-spacing:-.04em;font-weight:800;margin:0 auto 18px;max-width:16ch}
   .hero h1 .u{color:var(--accent)}
@@ -102,6 +108,7 @@
 
   <section class="hero">
     <div class="hero-glow"></div>
+    <div class="hero-viz" id="heroViz" aria-hidden="true"></div>
     <div class="tag" id="tag">no black box · open source</div>
     <h1>See <span class="u">exactly</span> what your build agent did.</h1>
     <p class="lede">When an AI agent builds something, you want to know what it <b>actually changed</b> — not take its word for it. swarmstand runs your backlog through a real <b>verify gate</b> and shows you the <b>diff, the checks, and the screenshots</b> in one board. Local. Open. Honest.</p>
@@ -193,6 +200,30 @@ function setTheme(){document.getElementById('theme').innerHTML=svg(document.docu
 setTheme();
 document.getElementById('theme').addEventListener('click',function(){var dark=document.documentElement.getAttribute('data-theme')==='dark';if(dark)document.documentElement.setAttribute('data-theme','light');else document.documentElement.setAttribute('data-theme','dark');try{localStorage.setItem('ss-theme',dark?'light':'dark');}catch(e){}setTheme();});
 document.getElementById('cp').addEventListener('click',function(){try{navigator.clipboard.writeText('npx swarmstand');var b=document.getElementById('cp');b.innerHTML=svg('check');setTimeout(function(){b.innerHTML=svg('copy');},1200);}catch(e){}});
+
+/* ── live hero radial viz: tasks as arcs, checks as spokes, draws itself in ── */
+(function(){
+  var host=document.getElementById('heroViz'); if(!host) return;
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){ host.style.display='none'; return; }
+  var S=460, cx=S/2, cy=S/2, R=180, GAP=0.05;
+  // a representative run: 5 tasks, mostly passing, with varying check counts
+  var tasks=[{ok:1,c:7},{ok:1,c:5},{ok:1,c:4},{ok:1,c:5},{ok:1,c:3}];
+  var total=tasks.reduce(function(s,t){return s+t.c;},0);
+  var full=Math.PI*2-GAP*tasks.length, ang=0, arcs='', spokes='';
+  function pol(r,a){return [cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+  tasks.forEach(function(t,ti){
+    var span=full*(t.c/total), a0=ang, a1=ang+span, p0=pol(R,a0), p1=pol(R,a1), large=span>Math.PI?1:0, len=R*span;
+    arcs+='<path class="arc" d="M'+p0[0].toFixed(1)+','+p0[1].toFixed(1)+' A'+R+','+R+' 0 '+large+' 1 '+p1[0].toFixed(1)+','+p1[1].toFixed(1)+'" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+len.toFixed(1)+'" stroke-dashoffset="'+len.toFixed(1)+'" style="transition-delay:'+(ti*140)+'ms"/>';
+    for(var k=0;k<t.c;k++){ var sa=a0+span*((k+0.5)/t.c), pA=pol(R-20,sa), pB=pol(R-7,sa);
+      spokes+='<line class="sp" x1="'+pA[0].toFixed(1)+'" y1="'+pA[1].toFixed(1)+'" x2="'+pB[0].toFixed(1)+'" y2="'+pB[1].toFixed(1)+'" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" opacity="0" style="transition-delay:'+(ti*140+260+k*22)+'ms"/>'; }
+    ang=a1+GAP;
+  });
+  host.innerHTML='<svg width="'+S+'" height="'+S+'"><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="7" opacity=".4"/>'+arcs+spokes+'</svg>';
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    host.querySelectorAll('.arc').forEach(function(a){a.style.strokeDashoffset='0';});
+    host.querySelectorAll('.sp').forEach(function(s){s.setAttribute('opacity','1');});
+  });});
+})();
 </script>
 </body>
 </html>

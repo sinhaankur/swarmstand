@@ -31,10 +31,12 @@
   #graph{position:absolute;inset:0;width:100%;height:100%}
   /* floating labels layer (HTML, so text is crisp) */
   .labels{position:absolute;inset:0;pointer-events:none}
-  .nlabel{position:absolute;transform:translate(-50%,-50%);font:600 11px/1.25 var(--mono);white-space:nowrap;
-    text-align:center;color:var(--ink);pointer-events:none}
-  .nlabel .sub{display:block;font-weight:500;font-size:9.5px;color:var(--muted);margin-top:2px;letter-spacing:.02em}
-  .nlabel.dim{color:var(--muted)}
+  .nlabel{position:absolute;transform:translate(-50%,0);font:600 11px/1.25 var(--mono);white-space:nowrap;
+    text-align:center;color:var(--ink);pointer-events:none;transition:opacity var(--base) var(--ease)}
+  .nlabel .nm{display:block}
+  .nlabel .sub{display:block;font-weight:500;font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:.02em}
+  .nlabel.dim .nm{color:var(--muted);font-weight:500;font-size:10px}
+  .nlabel .ni svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
 
   /* legend / caption bottom */
   .caption{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line);
@@ -162,130 +164,155 @@
              ship:{c:function(){return C.ok;},ic:'ship',r:24},
              decision:{c:function(){return C.warn;},ic:'decision',r:20} };
 
-  var nodes=[], edges=[], W=0,H=0,DPR=1, packets=[];
+  var nodes=[], edges=[], W=0,H=0,DPR=1, packets=[], agentList=[], fileList=[];
 
-  // ── build the graph from the REAL run ──
+  // ── build the graph from the REAL run — a DESIGNED, tiered layout (not a cloud) ──
+  // Tiers top→bottom tell the process: agents · LLM · files · gate · ship.
+  // Human decisions sit in a right-hand rail. Columns are deterministic so
+  // nothing overlaps and the eye always reads the flow.
   function buildFromData(d){
-    nodes=[]; edges=[]; var byId={};
+    nodes=[]; edges=[]; var byId={}; agentList=[]; fileList=[];
     function add(id,type,label,sub,extra){ var n=Object.assign({id:id,type:type,label:label,sub:sub||'',
-      x:W/2+(Math.random()-.5)*W*0.5, y:H/2+(Math.random()-.5)*H*0.5, vx:0,vy:0, pin:false}, extra||{}); nodes.push(n); byId[id]=n; return n; }
-    function link(a,b,kind){ if(byId[a]&&byId[b]) edges.push({a:a,b:b,kind:kind||'flow',t:Math.random()}); }
+      x:0,y:0,bx:0,by:0, ph:Math.random()*6.28, pin:true}, extra||{}); nodes.push(n); byId[id]=n; return n; }
+    function link(a,b,kind){ if(byId[a]&&byId[b]) edges.push({a:a,b:b,kind:kind||'flow'}); }
 
-    // central spine: LLM, gate, ship
-    var llm=add('llm','llm','LLM','the model every agent calls',{pin:true,px:0.5,py:0.30});
-    var gate=add('gate','gate','the gate','fresh browser · 0 errors',{pin:true,px:0.5,py:0.62});
-    var ship=add('ship','ship','shipped','verified, ready',{pin:true,px:0.5,py:0.86});
-    link('gate','ship','flow');
-
-    var nLanes = d.lanes || Math.max(1, (d.results||[]).reduce(function(m,r){return Math.max(m,(r.lane||0)+1);},0)+ (d.results&&d.results.length?0:1));
-    var agents={};
+    // group tasks → agents, collect files
+    var nLanes = d.lanes || Math.max(1,(d.results||[]).reduce(function(m,r){return Math.max(m,(r.lane||0)+1);},0));
+    var agents={}, files={};
     (d.results||[]).forEach(function(r){
-      var la = (typeof r.lane==='number')? r.lane : 0;
-      var aid='agent'+la;
-      if(!agents[aid]){ agents[aid]=add(aid,'agent','agent '+(la+1), r.worker&&r.worker.cmd?llmName(r.worker.cmd):'worker',
-        {px:(la+1)/(nLanes+1), py:0.12, pin:true}); link(aid,'llm','call'); }
-      // task node
-      var tid='task:'+r.id; add(tid,'task',r.id,'', {ok:r.ok});
-      link(aid,tid,'own');
-      // files this task touched
+      var la=(typeof r.lane==='number')?r.lane:0, aid='agent'+la;
+      if(!agents[aid]){ agents[aid]={id:aid,lane:la,llm:r.worker&&r.worker.cmd?llmName(r.worker.cmd):'worker',tasks:[],ok:true,busy:0}; }
+      agents[aid].tasks.push(r); if(r.ok===false) agents[aid].ok=false;
       (r.diff&&r.diff.files||[]).forEach(function(f){
-        var fid='file:'+f.file;
-        if(!byId[fid]) add(fid,'file',f.file, '', {touched:0});
-        byId[fid].touched += (f.added||0)+(f.removed||0);
-        link(tid,fid,'edit');
-        link(fid,'gate','verify');
+        if(!files[f.file]) files[f.file]={file:f.file,touched:0,agent:la,ok:r.ok};
+        files[f.file].touched += (f.added||0)+(f.removed||0);
       });
-      if(!(r.diff&&r.diff.files||[]).length){ link(tid,'gate','verify'); }
     });
+    var agentIds=Object.keys(agents).sort(function(a,b){return agents[a].lane-agents[b].lane;});
+    if(!agentIds.length){ agents['agent0']={id:'agent0',lane:0,llm:'worker',tasks:[],ok:true}; agentIds=['agent0']; }
 
-    // human decisions branch off to the side
-    (d.humanQueue||[]).forEach(function(h,i){
-      var did='dec:'+h.id; add(did,'decision',h.id,'needs you',{px:0.86,py:0.4+i*0.12,pin:true});
-      // a human task waits on a person, not the gate
-    });
-    // if no agents (gate-only run), synthesize one so the graph still reads
-    if(!Object.keys(agents).length){ add('agent0','agent','agent 1','worker',{px:0.5,py:0.12,pin:true}); link('agent0','llm','call'); }
+    // spine
+    var llm=add('llm','llm','LLM','every agent calls it');
+    var gate=add('gate','gate','the gate', (d.failed? d.failed+' failed':'0 errors')+' · fresh browser');
+    var ship=add('ship','ship','shipped',(d.passed||0)+' verified');
+    link('llm','gate','spine'); link('gate','ship','spine');
+
+    // agents across the top
+    agentIds.forEach(function(aid,i){ var a=agents[aid];
+      var n=add(aid,'agent','agent '+(a.lane+1),a.llm,{col:i,ncol:agentIds.length,ok:a.ok,llm:a.llm,tasks:a.tasks.length});
+      agentList.push(n); link(aid,'llm','call'); });
+
+    // files, placed under the agent that touched them most
+    var fileIds=Object.keys(files);
+    fileIds.forEach(function(fid,i){ var f=files[fid];
+      var n=add('file:'+fid,'file',shortFile(fid),'',{full:fid,touched:f.touched,agent:f.agent,ok:f.ok,col:i,ncol:fileIds.length});
+      fileList.push(n);
+      link('agent'+f.agent,'file:'+fid,'edit'); link('file:'+fid,'gate','verify'); });
+    if(!fileIds.length){ agentIds.forEach(function(aid){ link(aid,'gate','verify'); }); }
+
+    // human decisions — right rail
+    (d.humanQueue||[]).forEach(function(h,i){ add('dec:'+h.id,'decision',h.id,'needs you',{col:i,ncol:(d.humanQueue||[]).length}); });
+
+    layout();
   }
-
+  function shortFile(f){ var p=f.split('/'); return p[p.length-1]; }
   function llmName(cmd){ if(/claude/.test(cmd))return 'claude'; if(/gpt|openai/.test(cmd))return 'gpt';
     if(/gemini/.test(cmd))return 'gemini'; return 'worker'; }
 
-  // ── layout: light force-directed with pinned spine ──
-  function tick(){
-    for(var i=0;i<nodes.length;i++){ var n=nodes[i];
-      if(n.pin){ n.tx=n.px*W; n.ty=n.py*H; n.x+=(n.tx-n.x)*0.08; n.y+=(n.ty-n.y)*0.08; n.vx=n.vy=0; continue; }
-      // repulsion
-      for(var j=0;j<nodes.length;j++){ if(i===j)continue; var m=nodes[j];
-        var dx=n.x-m.x, dy=n.y-m.y, d2=dx*dx+dy*dy+0.01, d=Math.sqrt(d2);
-        var rep=2600/d2; n.vx+=dx/d*rep; n.vy+=dy/d*rep; }
-    }
-    // spring along edges
-    edges.forEach(function(e){ var a=byId(e.a), b=byId(e.b); if(!a||!b)return;
-      var dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1, want=120, f=(d-want)*0.015;
-      var fx=dx/d*f, fy=dy/d*f;
-      if(!a.pin){a.vx+=fx;a.vy+=fy;} if(!b.pin){b.vx-=fx;b.vy-=fy;} });
-    for(var k=0;k<nodes.length;k++){ var p=nodes[k]; if(p.pin)continue;
-      p.vx*=0.82; p.vy*=0.82; p.x+=p.vx*0.12; p.y+=p.vy*0.12;
-      p.x=Math.max(40,Math.min(W-40,p.x)); p.y=Math.max(40,Math.min(H-40,p.y)); }
+  // ── deterministic tiered layout: set each node's base position ──
+  function layout(){
+    var padX=90, innerW=W-padX*2;
+    var decs=nodes.filter(function(n){return n.type==='decision';});
+    var railW = decs.length?150:0;                 // reserve a right rail for decisions
+    innerW -= railW;
+    function colX(col,ncol){ return padX + (ncol<=1? innerW/2 : (innerW*(col+0.5)/ncol)); }
+    var TY={ agent:0.13, llm:0.37, file:0.58, gate:0.80, ship:0.95 };
+    nodes.forEach(function(n){
+      if(n.type==='llm'||n.type==='gate'||n.type==='ship'){ n.bx=padX+innerW/2; n.by=H*TY[n.type]; }
+      else if(n.type==='agent'){ n.bx=colX(n.col,n.ncol); n.by=H*TY.agent; }
+      else if(n.type==='file'){ n.bx=colX(n.col,n.ncol); n.by=H*TY.file; }
+      else if(n.type==='decision'){ n.bx=W-padX-railW/2+ (n.ncol>1?((n.col%2)*34-17):0); n.by=H*(0.34+ (n.col)*0.12); }
+      if(!n._init){ n.x=n.bx; n.y=n.by; n._init=1; }
+    });
   }
+
   var _by={}; function byId(id){ return _by[id]; }
   function reindex(){ _by={}; nodes.forEach(function(n){_by[n.id]=n;}); }
 
-  // ── packets: little pulses that travel edges to show work FLOWING ──
-  function spawnPacket(){
-    if(!edges.length) return;
-    var e=edges[Math.floor(Math.random()*edges.length)];
-    packets.push({e:e,p:0,sp:0.012+Math.random()*0.02});
+  // ── motion: gentle settle to base + a breathing bob; agents/llm pulse ──
+  var T=0;
+  function tick(){ T+=0.016;
+    nodes.forEach(function(n){
+      var bob = reduce?0: Math.sin(T*1.1+n.ph)* (n.type==='file'?2.2:3.2);
+      var tx=n.bx, ty=n.by+bob;
+      n.x+=(tx-n.x)*0.12; n.y+=(ty-n.y)*0.12;
+    });
   }
+
+  // node render radius by type (with a live pulse for agents + llm)
+  function radius(n){
+    var base={agent:21,llm:27,file:15,gate:23,ship:23,decision:19}[n.type]||10;
+    if(reduce) return base;
+    if(n.type==='llm'){ return base + Math.sin(T*2.4)*1.6 + llmFire*5; }
+    if(n.type==='agent'){ return base + (n.active? Math.sin(T*4+n.ph)*1.8+1.5 : 0); }
+    return base;
+  }
+
+  // ── packets: pulses travelling the FLOW edges, emitted on the shared clock ──
+  function emitFlow(fromId){
+    // walk: agent → llm → file(s) → gate → ship, firing a packet on the first hop
+    var out=edges.filter(function(e){return e.a===fromId;});
+    out.forEach(function(e){ packets.push({e:e, p:0, sp:0.016+Math.random()*0.012}); });
+  }
+  var llmFire=0;
 
   function draw(){
     ctx.clearRect(0,0,W,H);
+    // tier guide lines (very faint) — gives the eye the process bands
     // edges
     edges.forEach(function(e){ var a=byId(e.a), b=byId(e.b); if(!a||!b)return;
+      var active = (a.active||b.active) || e.kind==='spine';
       ctx.beginPath(); ctx.moveTo(a.x,a.y);
-      var mx=(a.x+b.x)/2, my=(a.y+b.y)/2 - 18; // gentle arc
+      var mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
       ctx.quadraticCurveTo(mx,my,b.x,b.y);
-      ctx.strokeStyle=C.line; ctx.globalAlpha=0.9; ctx.lineWidth=1.1; ctx.stroke(); ctx.globalAlpha=1; });
-    // packets (flow)
+      ctx.strokeStyle= e.kind==='spine'? C.muted : C.line;
+      ctx.globalAlpha= active?0.9:0.55; ctx.lineWidth= e.kind==='spine'?1.4:1; ctx.stroke(); ctx.globalAlpha=1; });
+    // packets
     packets.forEach(function(pk){ var a=byId(pk.e.a), b=byId(pk.e.b); if(!a||!b)return;
-      var mx=(a.x+b.x)/2, my=(a.y+b.y)/2-18, t=pk.p, mt=1-t;
+      var mx=(a.x+b.x)/2, my=(a.y+b.y)/2, t=pk.p, mt=1-t;
       var x=mt*mt*a.x+2*mt*t*mx+t*t*b.x, y=mt*mt*a.y+2*mt*t*my+t*t*b.y;
-      ctx.beginPath(); ctx.arc(x,y,2.6,0,6.2832); ctx.fillStyle=C.accent;
-      ctx.shadowColor=C.accent; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0; });
+      ctx.beginPath(); ctx.arc(x,y,2.8,0,6.2832); ctx.fillStyle=C.accent;
+      ctx.shadowColor=C.accent; ctx.shadowBlur=9; ctx.fill(); ctx.shadowBlur=0; });
     // nodes
-    nodes.forEach(function(n){ var T=TYPE[n.type]; var col=T.c(); var r=T.r;
-      if(n.type==='task'){ // small dot, coloured by pass/fail
-        ctx.beginPath(); ctx.arc(n.x,n.y,r,0,6.2832); ctx.fillStyle=n.ok===false?C.bad:C.accent; ctx.globalAlpha=.9; ctx.fill(); ctx.globalAlpha=1; return; }
-      // chip with soft glow
-      ctx.beginPath(); ctx.arc(n.x,n.y,r+6,0,6.2832); ctx.fillStyle=col; ctx.globalAlpha=0.10; ctx.fill(); ctx.globalAlpha=1;
+    nodes.forEach(function(n){ if(n.type==='task')return; var col=TYPE[n.type].c(), r=radius(n);
+      // soft glow
+      ctx.beginPath(); ctx.arc(n.x,n.y,r+7,0,6.2832); ctx.fillStyle=col; ctx.globalAlpha=(n.active?0.22:0.10); ctx.fill(); ctx.globalAlpha=1;
+      // chip; a failing agent/file gets the bad colour ring
       ctx.beginPath(); ctx.arc(n.x,n.y,r,0,6.2832); ctx.fillStyle=col; ctx.fill();
-      // file nodes sized by how much was touched
-      if(n.type==='file' && n.touched){ /* ring showing edit volume */
-        ctx.beginPath(); ctx.arc(n.x,n.y,r+3,0,6.2832* Math.min(1,n.touched/6)); ctx.strokeStyle=C.ink; ctx.globalAlpha=.4; ctx.lineWidth=2; ctx.stroke(); ctx.globalAlpha=1; }
+      if(n.ok===false){ ctx.beginPath(); ctx.arc(n.x,n.y,r+2.5,0,6.2832); ctx.strokeStyle=C.bad; ctx.lineWidth=2; ctx.stroke(); }
+      // file edit-volume ring
+      if(n.type==='file' && n.touched){ ctx.beginPath(); ctx.arc(n.x,n.y,r+3,-1.57,-1.57+6.2832*Math.min(1,n.touched/22)); ctx.strokeStyle=C.ink; ctx.globalAlpha=.45; ctx.lineWidth=2.2; ctx.stroke(); ctx.globalAlpha=1; }
     });
     positionLabels();
   }
 
-  // ── crisp HTML labels + the node icons, positioned over the canvas ──
+  // ── crisp HTML labels + icons over the canvas, placed to avoid collisions ──
   var labelNodes={};
   function buildLabels(){
-    labelsEl.innerHTML='';
-    labelNodes={};
+    labelsEl.innerHTML=''; labelNodes={};
     nodes.forEach(function(n){ if(n.type==='task')return;
       var el=document.createElement('div'); el.className='nlabel'+(n.type==='file'?' dim':'');
-      var icon = TYPE[n.type].ic;
-      el.innerHTML = (icon?'<div style="margin:0 auto 4px;width:'+(TYPE[n.type].r*2-8)+'px">'+iconSvg(icon)+'</div>':'')
-        + '<span>'+n.label+'</span>'+(n.sub?'<span class="sub">'+n.sub+'</span>':'');
-      // put the icon INSIDE the chip: we draw the chip on canvas, overlay just the icon+label
+      var icon=TYPE[n.type].ic, r=TYPE[n.type].r;
+      el.innerHTML=(icon?'<div class="ni" style="width:'+(r*2-10)+'px">'+iconSvg(icon)+'</div>':'')
+        + '<span class="nm">'+n.label+'</span>'+(n.sub?'<span class="sub">'+n.sub+'</span>':'');
       labelsEl.appendChild(el); labelNodes[n.id]=el; });
   }
   function positionLabels(){
-    nodes.forEach(function(n){ var el=labelNodes[n.id]; if(!el)return; var T=TYPE[n.type];
-      // icon sits centered on the node; the text sits just under it
-      el.style.left=n.x+'px'; el.style.top=(n.y + T.r + 14)+'px';
-      // overlay the icon centered on the chip via a child transform
-      var ic=el.firstChild;
-      if(ic && ic.style){ ic.style.position='absolute'; ic.style.left='50%'; ic.style.top=(-T.r-14)+'px'; ic.style.transform='translateX(-50%)'; }
+    nodes.forEach(function(n){ var el=labelNodes[n.id]; if(!el)return; var r=radius(n);
+      el.style.left=n.x+'px'; el.style.top=(n.y+r+13)+'px';
+      var ic=el.querySelector('.ni');
+      if(ic){ ic.style.position='absolute'; ic.style.left='50%'; ic.style.top=(-r-13)+'px'; ic.style.transform='translateX(-50%)'; }
+      el.style.opacity = n.active? '1' : (n.type==='file'?'.85':'1');
     });
   }
 
@@ -297,7 +324,8 @@
     var seen={};
     (d.results||[]).forEach(function(r){ var la=(typeof r.lane==='number')?r.lane:0;
       if(seen[la])return; seen[la]=1;
-      agentState.push({ lane:la, task:r.id, file:(r.diff&&r.diff.files||[]).map(f=>f.file)[0]||'—',
+      var full=(r.diff&&r.diff.files||[]).map(f=>f.file)[0]||'';
+      agentState.push({ lane:la, task:r.id, file: full||'—', fileId: full?'file:'+full:null,
         llm:r.worker&&r.worker.cmd?llmName(r.worker.cmd):'worker', step:0, ok:r.ok }); });
     if(!agentState.length) agentState.push({lane:0,task:'—',file:'—',llm:'worker',step:0,ok:true});
     (d.humanQueue||[]).forEach(function(h){ agentState.push({lane:-1,task:h.id,file:null,human:true}); });
@@ -310,9 +338,10 @@
       var done = a.step>=STEPS.length-1;
       var stepTxt = STEPS[Math.min(a.step,STEPS.length-1)];
       var stcls = done?'done':(a.step===1?'think':'work'); var stlbl=done?'DONE':(a.step===1?'LLM':'WORK');
+      var fshort = a.file&&a.file!=='—'? a.file.split('/').pop() : '';
       return '<div class="trow"><span class="ai" style="background:'+C.accent+'">'+iconSvg('agent')+'</span>'
         +'<div class="tx"><div class="a">agent '+(a.lane+1)+' · <code>'+a.llm+'</code></div>'
-        +'<div class="b">'+stepTxt+(a.file&&a.file!=='—'?' · <code>'+a.file+'</code>':'')+'</div></div>'
+        +'<div class="b">'+stepTxt+(fshort?' · <code>'+fshort+'</code>':'')+'</div></div>'
         +'<span class="st '+stcls+'">'+stlbl+'</span></div>';
     }).join('');
   }
@@ -321,32 +350,54 @@
   function size(){ var r=cv.parentElement.getBoundingClientRect(); DPR=Math.min(devicePixelRatio||1,2);
     W=r.width; H=r.height; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
 
-  var DATA=null, acc=0, pk=0;
-  function frame(ts){
-    for(var s=0;s<2;s++) tick();
-    // advance packets
+  // one shared clock: advancing an agent's step drives BOTH the ticker and the graph.
+  function advanceStep(){
+    agentState.forEach(function(a){
+      if(a.human) return;
+      var node = byId('agent'+a.lane);
+      a.step = a.step<STEPS.length-1 ? a.step+1 : 0;
+      if(node){
+        node.active = a.step>0 && a.step<STEPS.length-1;      // lit while working
+        if(a.step===1){ emitFlow('agent'+a.lane); llmFire=1; } // calling the LLM → packet + LLM flash
+        if(a.step===2 && a.fileId){ packets.push({e:{a:'agent'+a.lane,b:a.fileId},p:0,sp:0.02}); } // writing the file
+        if(a.step>=STEPS.length-1){ node.active=false; }
+      }
+    });
+    renderTicker();
+  }
+
+  var DATA=null;
+  function frame(){
+    T; for(var s=0;s<2;s++) tick();
+    llmFire*=0.92;                                            // decay the LLM flash
     for(var i=packets.length-1;i>=0;i--){ packets[i].p+=packets[i].sp; if(packets[i].p>=1) packets.splice(i,1); }
-    pk++; if(!reduce && pk%22===0) spawnPacket();
-    // advance the ticker process every ~1.1s
-    tickClock++; if(!reduce && tickClock%66===0){ agentState.forEach(function(a){ if(a.human)return; if(a.step<STEPS.length-1)a.step++; else a.step=0; }); renderTicker(); }
+    tickClock++; if(!reduce && tickClock%60===0) advanceStep();
     draw();
-    if(!reduce) requestAnimationFrame(frame); else draw();
+    if(!reduce) requestAnimationFrame(frame);
   }
 
   function boot(d){ DATA=d; size(); buildFromData(d); reindex(); buildLabels(); buildTicker(d);
-    // warm the layout so it opens settled-ish
-    for(var i=0;i<120;i++) tick();
     requestAnimationFrame(frame);
-    if(reduce) draw();
+    if(reduce){ for(var i=0;i<40;i++) tick(); draw(); }
   }
 
-  // fetch the real run; fall back to a representative shape if it isn't there
-  fetch('./data/status.json').then(function(r){return r.json();}).then(boot).catch(function(){
-    boot({project:'demo',lanes:2,humanQueue:[{id:'pricing',title:'price tiers'}],results:[
-      {id:'cards',lane:0,ok:true,worker:{cmd:'claude -p'},diff:{files:[{file:'index.html',added:11,removed:0}]}},
-      {id:'faq',lane:1,ok:true,worker:{cmd:'claude -p'},diff:{files:[{file:'faq.tsx',added:6,removed:0}]}}
-    ]});
-  });
+  // fetch the real run; fall back to a representative multi-agent shape if it isn't there
+  function fallback(){
+    var defs=[
+      {id:'nav',lane:0,ok:true,llm:'claude',files:['components/nav.tsx','styles/tokens.css']},
+      {id:'hero',lane:1,ok:true,llm:'claude',files:['components/hero.tsx','app/page.tsx']},
+      {id:'auth',lane:2,ok:true,llm:'gpt',files:['lib/auth.ts','lib/db.ts','app/api/route.ts']},
+      {id:'faq',lane:3,ok:true,llm:'claude',files:['components/faq.tsx']},
+      {id:'pricing',lane:4,ok:false,llm:'gemini',files:['components/pricing.tsx']},
+      {id:'layout',lane:0,ok:true,llm:'claude',files:['app/layout.tsx']},
+      {id:'gate',lane:2,ok:true,llm:'gpt',files:['lib/gate.ts','README.md']}
+    ];
+    return {project:'storefront',lanes:5,passed:6,failed:1,
+      humanQueue:[{id:'legal-copy',title:'Review the terms copy'},{id:'launch-price',title:'Set the launch price'}],
+      results:defs.map(function(t){return {id:t.id,lane:t.lane,ok:t.ok,worker:{cmd:t.llm+' -p'},
+        diff:{files:t.files.map(function(f){return {file:f,added:4+((f.length*5)%16),removed:(f.length*2)%5};})}};})};
+  }
+  fetch('./data/status.json').then(function(r){return r.json();}).then(boot).catch(function(){ boot(fallback()); });
   var rt; addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){ if(DATA)boot(DATA); },200);});
 })();
 </script>

@@ -1,0 +1,63 @@
+{
+  "project": "swarmstand",
+  "note": "swarmstand verifying its own public site — dogfooding. Each task checks a real page in site/ through the gate (fresh browser, light + dark). 'human' = a decision swarmstand leaves to a person.",
+  "tasks": [
+    {
+      "id": "home-hero",
+      "title": "Home hero + convergence viz render",
+      "class": "safe",
+      "touches": ["site/index.html"],
+      "route": "/",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "exists", "selector": "h1.claim", "desc": "hero claim present" },
+        { "kind": "exists", "selector": "#conv", "desc": "convergence viz canvas" },
+        { "kind": "textContains", "text": "verify gate", "desc": "pitch copy present" }
+      ]
+    },
+    {
+      "id": "home-loop",
+      "title": "The loop: three beats render",
+      "class": "safe",
+      "touches": ["site/index.html"],
+      "route": "/",
+      "themes": ["light", "dark"],
+      "asserts": [
+        { "kind": "count", "selector": ".beats .beat", "equals": 3, "desc": "3 process beats" },
+        { "kind": "textContains", "text": "Orchestrator", "desc": "loop heading" }
+      ]
+    },
+    {
+      "id": "home-hitl",
+      "title": "Human-in-the-loop section present",
+      "class": "safe",
+      "touches": ["site/index.html"],
+      "route": "/",
+      "themes": ["light"],
+      "asserts": [
+        { "kind": "textContains", "text": "machine verifies", "desc": "HITL claim" },
+        { "kind": "textContains", "text": "decision waiting on you", "desc": "decision language present" }
+      ]
+    },
+    {
+      "id": "swarm-page",
+      "title": "The /swarm dashboard boots",
+      "class": "safe",
+      "touches": ["site/swarm/index.html"],
+      "route": "/swarm/",
+      "themes": ["dark"],
+      "asserts": [
+        { "kind": "exists", "selector": "#swarm", "desc": "swarm mount point" },
+        { "kind": "exists", "selector": ".o-head", "desc": "run header renders" },
+        { "kind": "exists", "selector": ".sw-backlink", "desc": "back link present" }
+      ]
+    },
+    {
+      "id": "copy-review",
+      "title": "Review the homepage copy before a bigger push",
+      "class": "human",
+      "touches": ["site/index.html"],
+      "note": "A judgement call — swarmstand leaves wording to a person."
+    }
+  ]
+}

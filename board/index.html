@@ -5,55 +5,59 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>swarmstand</title>
 <script>try{if(localStorage.getItem('ss-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,500&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./tokens.css">
 <style>
-  .wrap{max-width:1180px;margin:0 auto;padding:0 22px;width:100%}
+  :root{ --display:"Fraunces",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .wrap{max-width:1140px;margin:0 auto;padding:0 24px;width:100%}
   body{min-height:100vh}
 
   /* top bar */
   .top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--soft) 86%,transparent);backdrop-filter:blur(10px) saturate(1.3);border-bottom:1px solid var(--line)}
   .topbar{display:flex;align-items:center;gap:12px;height:58px}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:16px}
-  .brand .logo{width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--accent);display:grid;place-items:center}
-  .brand .logo svg{width:15px;height:15px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:600;letter-spacing:-.01em;font-size:16px}
+  .brand .mark{width:26px;height:26px;flex:none}
   .proj{font:600 12px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 10px}
   .top .right{margin-left:auto;display:flex;align-items:center;gap:8px}
   .icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:border-color var(--fast) var(--ease)}
   .icon-btn:hover{border-color:var(--muted)}
   .icon-btn svg{width:16px;height:16px}
 
-  /* ── hero data-viz: a radial map of the whole run ── */
-  .hero{position:relative;margin:22px 0 6px;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
-    background:radial-gradient(130% 100% at 50% -10%, color-mix(in srgb,var(--accent-soft) 55%,transparent), transparent 60%), var(--paper)}
-  :root[data-theme="dark"] .hero{background:radial-gradient(130% 120% at 50% -20%, rgba(163,230,53,.10), transparent 55%), #0c0e12}
-  .hero-grid{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;padding:26px 30px}
-  @media(max-width:720px){.hero-grid{grid-template-columns:1fr;justify-items:center;text-align:center}}
-  .hero-viz{position:relative;width:188px;height:188px;flex:none}
+  /* ── hero: editorial, spacious — the run as a statement, with the viz beside it ── */
+  .hero{position:relative;margin:36px 0 10px}
+  .hero-grid{display:grid;grid-template-columns:1fr auto;gap:48px;align-items:center}
+  @media(max-width:760px){.hero-grid{grid-template-columns:1fr;gap:30px}.hero-viz-wrap{order:-1;justify-self:center}}
+  .hero-viz{position:relative;width:200px;height:200px;flex:none}
   .hero-viz svg{overflow:visible;transform:rotate(-90deg)}
-  .hero-viz .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-  .hero-viz .center .big{font-size:32px;font-weight:800;letter-spacing:-.04em;line-height:1}
-  .hero-viz .center .cap{font:700 9px/1 var(--mono);letter-spacing:.12em;color:var(--muted);margin-top:4px}
+  .hero-viz .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:2px}
+  .hero-viz .center .big{font-family:var(--display);font-weight:500;font-size:40px;letter-spacing:-.03em;line-height:1}
+  .hero-viz .center .big span{font-size:17px;color:var(--muted)}
+  .hero-viz .center .cap{font:700 9px/1 var(--mono);letter-spacing:.18em;color:var(--muted)}
   .hero-viz .seg-arc{transition:stroke-dashoffset 900ms var(--ease),opacity 500ms var(--ease)}
   .hero-viz .spoke{transition:opacity 600ms var(--ease),transform 600ms var(--ease);transform-origin:center}
   .hero-viz{overflow:visible}
-  .hero-viz .lane-legend{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:6px;display:flex;gap:12px;white-space:nowrap}
-  .hero-viz .lane-legend span{display:inline-flex;align-items:center;gap:5px;font:600 9.5px/1 var(--mono);color:var(--muted)}
+  .hero-viz .lane-legend{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:14px;display:flex;gap:14px;white-space:nowrap}
+  .hero-viz .lane-legend span{display:inline-flex;align-items:center;gap:6px;font:500 10px/1 var(--mono);color:var(--muted)}
   .hero-viz .lane-legend i{width:8px;height:8px;border-radius:999px;background:var(--accent);opacity:.9}
-  .hero-viz .lane-legend span:nth-child(2) i{opacity:.55}
+  .hero-viz .lane-legend span:nth-child(2) i{opacity:.5}
   .hero-viz .lane-legend span:nth-child(3) i{opacity:.35}
   .hero-viz .lane-legend span:nth-child(4) i{opacity:.22}
-  .hero-info .eyebrow{font:700 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--accent);margin:0 0 10px;text-transform:uppercase}
-  .hero-info h1{font-size:clamp(23px,3vw,33px);letter-spacing:-.035em;margin:0 0 8px;font-weight:800;line-height:1.04}
-  .hero-info .sub{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0 0 16px;max-width:52ch}
-  .hero-stats{display:flex;gap:22px;flex-wrap:wrap}
-  .hero-stats .s .n{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1}
-  .hero-stats .s .n.ok{color:var(--ok)} .hero-stats .s .n.bad{color:var(--bad)} .hero-stats .s .n.warn{color:var(--warn)}
-  .hero-stats .s .l{font-size:11px;color:var(--muted);margin-top:3px}
-  .hero-legend{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap;font:600 11px/1 var(--mono);color:var(--muted)}
-  .hero-legend span{display:inline-flex;align-items:center;gap:6px}
-  .hero-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
-  .hero-when{font:600 11px/1.5 var(--mono);color:var(--muted);margin-top:14px}
-  .hero-when b{color:var(--ink)}
+  .hero-info .eyebrow{font:700 11px/1 var(--mono);letter-spacing:.14em;color:var(--accent);margin:0 0 16px;text-transform:uppercase}
+  .hero-info h1{font-family:var(--display);font-optical-sizing:auto;font-weight:400;font-size:clamp(32px,4.4vw,50px);
+    letter-spacing:-.018em;margin:0 0 18px;line-height:1.03;color:var(--ink)}
+  .hero-info h1 em{font-style:italic;font-weight:500}
+  .hero-info .sub{color:var(--muted);font-size:15.5px;line-height:1.6;margin:0 0 24px;max-width:50ch}
+  /* a quiet inline summary line, not a wall of stats */
+  .hero-sum{display:flex;align-items:center;gap:20px;flex-wrap:wrap;font:600 13px/1 var(--mono)}
+  .hero-sum .s{display:inline-flex;align-items:baseline;gap:7px}
+  .hero-sum .s .n{font-family:var(--display);font-weight:500;font-size:22px;letter-spacing:-.02em}
+  .hero-sum .s .n.ok{color:var(--ok)} .hero-sum .s .n.bad{color:var(--bad)} .hero-sum .s .n.warn{color:var(--warn)}
+  .hero-sum .s .l{color:var(--muted);font-size:12px}
+  .hero-sum .dot{width:4px;height:4px;border-radius:999px;background:var(--line)}
+  .hero-when{font:500 11.5px/1.5 var(--mono);color:var(--faint);margin-top:16px}
+  .hero-when b{color:var(--muted);font-weight:600}
 
   /* header / summary (legacy summary kept for empty fallback) */
   .head{padding:30px 0 4px}
@@ -70,11 +74,11 @@
   .summary .when{text-align:right;font:600 11.5px/1.5 var(--mono);color:var(--muted)}
   .summary .when b{color:var(--ink)}
 
-  /* section labels */
-  .seclabel{display:flex;align-items:center;gap:9px;margin:30px 0 12px}
-  .seclabel .t{font:700 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  .seclabel .ln{flex:1;height:1px;background:var(--line)}
-  .seclabel .c{font:700 10px/1 var(--mono);color:var(--muted);background:var(--soft2);border-radius:999px;padding:4px 8px}
+  /* section labels — a serif title + a quiet rule, editorial */
+  .seclabel{display:flex;align-items:baseline;gap:14px;margin:48px 0 18px}
+  .seclabel .t{font-family:var(--display);font-weight:400;font-size:21px;letter-spacing:-.01em;color:var(--ink)}
+  .seclabel .ln{flex:1;height:1px;background:var(--line);transform:translateY(-5px)}
+  .seclabel .c{font:600 11px/1 var(--mono);color:var(--muted)}
 
   /* run cards */
   .cards{display:grid;gap:12px}
@@ -85,7 +89,7 @@
   .card-head .v.ok{background:var(--ok)} .card-head .v.no{background:var(--bad)}
   .card-head .v svg{width:16px;height:16px}
   .card-head .ti{min-width:0;flex:1}
-  .card-head .ti .tt{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .card-head .ti .tt{font-size:15.5px;font-weight:650;letter-spacing:-.012em}
   .card-head .ti .tm{font:600 11px/1 var(--mono);color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
   /* diff stat chip right on the card (research: carry diff stats per card) */
   .diffstat{font:700 11px/1 var(--mono);display:inline-flex;gap:7px;align-items:center}
@@ -174,10 +178,11 @@
   .shots figcaption{font:600 9.5px/1 var(--mono);color:var(--muted);padding:7px 9px;border-top:1px solid var(--line);text-transform:uppercase;letter-spacing:.04em}
 
   /* human queue */
-  .hq{border:1px dashed var(--line);border-radius:var(--r);padding:16px 18px;background:var(--soft)}
-  .hq .row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px}
-  .hq .row .d{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
-  .hq .row b{font-weight:650}
+  .hq{border:1px solid var(--line);border-left:2px solid var(--warn);border-radius:var(--r);overflow:hidden;background:var(--paper)}
+  .hq .row{display:flex;align-items:center;gap:11px;padding:15px 18px;font-size:14px;border-top:1px solid var(--line)}
+  .hq .row:first-child{border-top:0}
+  .hq .row .d{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 4px var(--warn-soft);flex:none}
+  .hq .row b{font:600 13px/1 var(--mono);color:var(--ink)}
   .hq .row span{color:var(--muted)}
 
   /* empty state (real, not a blank grid) */
@@ -196,7 +201,14 @@
 <body>
 
 <div class="top"><div class="wrap"><div class="topbar">
-  <span class="brand"><span class="logo" id="logo"></span>swarmstand</span>
+  <span class="brand">
+    <svg class="mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <path d="M4 25C6 18 9.5 15.5 14 9M24 25C22 18 18.5 15.5 14 9M14 25C14 18 14 15.5 14 9" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+      <path d="M8.5 17.5h11" stroke="var(--line)" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="14" cy="7" r="3" fill="var(--accent)"/>
+      <path d="M12.6 7l1 1 1.8-2" stroke="var(--paper)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    swarmstand</span>
   <span class="proj" id="proj">—</span>
   <div class="right">
     <button class="icon-btn" id="refresh" title="Refresh"></button>
@@ -234,7 +246,6 @@
   function svg(n,w){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.6)+'" stroke-linecap="round" stroke-linejoin="round">'+(I[n]||'')+'</svg>'; }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
-  document.getElementById('logo').innerHTML = svg('stack');
   document.getElementById('refresh').innerHTML = svg('refresh');
   function setThemeIcon(){ document.getElementById('theme').innerHTML = svg(document.documentElement.getAttribute('data-theme')==='dark'?'sun':'moon'); }
   setThemeIcon();
@@ -438,21 +449,26 @@
     var passes = d.results.filter(function(r){return r.ok;});
     var when = new Date(d.ranAt);
 
+    var headline = d.failed
+      ? '<em>'+d.failed+'</em> need'+(d.failed>1?'':'s')+' your eyes.'
+      : 'Everything <em>verified.</em>';
     var html = '<div class="hero"><div class="hero-grid">'
-      + heroViz(d)
       + '<div class="hero-info">'
         + '<p class="eyebrow">What the build agent did</p>'
-        + '<h1>'+(d.failed? d.failed+' need'+(d.failed>1?'':'s')+' you.' : 'Everything verified.')+'</h1>'
-        + '<p class="sub">Each task ran through a verify gate — a fresh browser checking the live result in light and dark. Every circle below is one task; every spoke is one check. Open a task to read the diff.</p>'
-        + '<div class="hero-stats">'
-          + '<div class="s"><div class="n ok">'+d.passed+'</div><div class="l">passed</div></div>'
-          + '<div class="s"><div class="n '+(d.failed?'bad':'')+'">'+d.failed+'</div><div class="l">failing</div></div>'
-          + '<div class="s"><div class="n '+((d.humanQueue||[]).length?'warn':'')+'">'+(d.humanQueue||[]).length+'</div><div class="l">need you</div></div>'
-          + '<div class="s"><div class="n">'+d.total+'</div><div class="l">tasks</div></div>'
+        + '<h1>'+headline+'</h1>'
+        + '<p class="sub">Each task built in its own git worktree, then ran through a verify gate — a fresh browser checking the live result, light and dark. Open any task to read the diff.</p>'
+        + '<div class="hero-sum">'
+          + '<span class="s"><span class="n ok">'+d.passed+'</span><span class="l">passed</span></span>'
+          + '<span class="dot"></span>'
+          + '<span class="s"><span class="n '+(d.failed?'bad':'')+'">'+d.failed+'</span><span class="l">failing</span></span>'
+          + '<span class="dot"></span>'
+          + '<span class="s"><span class="n '+((d.humanQueue||[]).length?'warn':'')+'">'+(d.humanQueue||[]).length+'</span><span class="l">need you</span></span>'
+          + '<span class="dot"></span>'
+          + '<span class="s"><span class="n">'+d.total+'</span><span class="l">tasks</span></span>'
         + '</div>'
-        + '<div class="hero-legend"><span><i style="background:var(--accent)"></i>task passed</span><span><i style="background:var(--bad)"></i>task failed</span><span><i style="background:var(--ok)"></i>check ✓</span></div>'
         + '<div class="hero-when">ran <b>'+when.toLocaleString()+'</b> · by '+esc(d.by||'swarmstand')+'</div>'
       + '</div>'
+      + '<div class="hero-viz-wrap">'+heroViz(d)+'</div>'
     + '</div></div>';
 
     // needs-me first (failures), then human queue, then the rest

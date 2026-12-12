@@ -1,33 +1,64 @@
-/* swarmstand design system — one accent, consistent rhythm, light + dark.
-   Dense product UI needs a locked DS so nothing re-invents itself per screen. */
+/* swarmstand design system — aligned to the AI Swarm dashboard.
+   One accent (#5B7CFA), an OKLCH neutral ramp, matched-lightness status hues.
+   Variable NAMES are kept stable so existing rules inherit the new look. */
 :root{
-  --ink:#0f1115; --paper:#ffffff; --soft:#f6f7f9; --soft2:#eef0f3; --line:#e4e6ea;
-  --muted:#6b7280; --faint:#9aa1ab;
-  --accent:#4d7c0f; --accent-soft:rgba(77,124,15,.10);   /* one accent, used sparingly */
-  --ok:#2f6d3b; --ok-soft:rgba(47,109,59,.10);
-  --warn:#b06a00; --warn-soft:rgba(176,106,0,.10);
-  --bad:#c0362c; --bad-soft:rgba(192,54,44,.09);
-  --add:#1f8a53; --add-bg:rgba(31,138,83,.10);
-  --del:#c0362c; --del-bg:rgba(192,54,44,.09);
-  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
-  --ease:cubic-bezier(0.16,1,0.3,1); --fast:140ms; --base:260ms;
+  --accent:#5B7CFA;
+  --bg:oklch(0.962 0.004 255);        /* page */
+  --soft:oklch(0.962 0.004 255);      /* alias used across the site */
+  --paper:oklch(0.985 0.003 255);     /* cards / raised surfaces */
+  --soft2:oklch(0.925 0.006 255);     /* recessed fill */
+  --ink:oklch(0.22 0.015 258);        /* primary text */
+  --muted:oklch(0.5 0.016 258);
+  --faint:oklch(0.62 0.014 255);
+  --line:oklch(0.905 0.006 255);
+  --line-2:oklch(0.83 0.009 255);
+
+  --accent-ui:color-mix(in oklab,var(--accent) 88%,black);
+  --accent-soft:color-mix(in oklab,var(--accent) 10%,transparent);
+
+  /* status hues, matched lightness (work=accent · think · gate · done · human · fail) */
+  --ok:oklch(0.52 0.12 158);  --ok-soft:oklch(0.955 0.035 158);
+  --warn:oklch(0.56 0.12 80); --warn-soft:oklch(0.955 0.045 85);
+  --bad:oklch(0.56 0.17 27);  --bad-soft:oklch(0.955 0.03 27);
+  --add:oklch(0.52 0.12 158); --add-bg:oklch(0.955 0.035 158);
+  --del:oklch(0.56 0.17 27);  --del-bg:oklch(0.955 0.03 27);
+
+  --sans:'Avenir Next','Avenir','Nunito Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  --mono:'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  --ease:cubic-bezier(0.16,1,0.3,1); --spring:cubic-bezier(.3,1.36,.5,1);
+  --fast:140ms; --base:260ms;
   --r:14px; --r-sm:10px; --r-lg:18px;
-  --shadow:0 18px 40px -26px rgba(16,20,26,.4);
-  --shadow-sm:0 10px 22px -16px rgba(16,20,26,.3);
+  --e1:0 1px 2px oklch(0.22 0.02 258 / .07),0 4px 12px oklch(0.22 0.02 258 / .05);
+  --e2:0 2px 4px oklch(0.22 0.02 258 / .08),0 12px 28px oklch(0.22 0.02 258 / .11);
+  --well:inset 0 2px 6px oklch(0.22 0.02 258 / .08);
+  --shadow:0 22px 50px oklch(0.22 0.02 258 / .2),0 4px 12px oklch(0.22 0.02 258 / .1);
+  --shadow-sm:var(--e1);
   color-scheme:light;
 }
 :root[data-theme="dark"]{
-  --ink:#eef0f3; --paper:#15171b; --soft:#101216; --soft2:#1d2026; --line:#2a2e36;
-  --muted:#9aa1ab; --faint:#6b7280;
-  --accent:#a3e635; --accent-soft:rgba(163,230,53,.12);
-  --ok:#49c07d; --ok-soft:rgba(73,192,125,.14);
-  --warn:#e0a44a; --warn-soft:rgba(224,164,74,.14);
-  --bad:#f0695f; --bad-soft:rgba(240,105,95,.12);
-  --add:#49c07d; --add-bg:rgba(73,192,125,.12);
-  --del:#f0695f; --del-bg:rgba(240,105,95,.12);
-  --shadow:0 18px 40px -26px rgba(0,0,0,.7);
-  --shadow-sm:0 10px 22px -16px rgba(0,0,0,.6);
+  --bg:oklch(0.155 0.008 258);
+  --soft:oklch(0.155 0.008 258);
+  --paper:oklch(0.228 0.011 258);
+  --soft2:oklch(0.265 0.01 258);
+  --ink:oklch(0.95 0.005 255);
+  --muted:oklch(0.69 0.014 255);
+  --faint:oklch(0.56 0.014 255);
+  --line:oklch(0.265 0.012 258);
+  --line-2:oklch(0.35 0.014 258);
+
+  --accent-ui:color-mix(in oklab,var(--accent) 62%,white);
+  --accent-soft:color-mix(in oklab,var(--accent) 18%,transparent);
+
+  --ok:oklch(0.78 0.12 158); --ok-soft:oklch(0.3 0.045 158);
+  --warn:oklch(0.81 0.12 82); --warn-soft:oklch(0.3 0.045 82);
+  --bad:oklch(0.74 0.15 27); --bad-soft:oklch(0.3 0.06 27);
+  --add:oklch(0.78 0.12 158); --add-bg:oklch(0.3 0.045 158);
+  --del:oklch(0.74 0.15 27); --del-bg:oklch(0.3 0.06 27);
+
+  --e1:inset 0 1px 0 oklch(1 0 0 / .05),0 1px 2px oklch(0 0 0 / .4),0 6px 16px oklch(0 0 0 / .26);
+  --e2:inset 0 1px 0 oklch(1 0 0 / .08),0 2px 6px oklch(0 0 0 / .5),0 16px 36px oklch(0 0 0 / .42);
+  --well:inset 0 2px 8px oklch(0 0 0 / .5),inset 0 1px 0 oklch(0 0 0 / .35);
+  --shadow:0 28px 70px oklch(0 0 0 / .6),0 6px 16px oklch(0 0 0 / .4);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -35,7 +66,7 @@ html,body{margin:0}
 body{font:15px/1.5 var(--sans);color:var(--ink);background:var(--soft);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 svg{display:block}
-::selection{background:var(--accent-soft)}
+::selection{background:var(--accent);color:#fff}
 
 /* primitives */
 .mono{font-family:var(--mono)}
@@ -43,6 +74,6 @@ svg{display:block}
   border-radius:var(--r-sm);padding:9px 14px;font:600 13.5px/1 var(--sans);cursor:pointer;text-decoration:none;
   transition:border-color var(--fast) var(--ease),background var(--fast) var(--ease),transform var(--fast) var(--ease)}
 .btn:hover{border-color:var(--muted)}
-.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn svg{width:15px;height:15px}
 .pill{display:inline-flex;align-items:center;gap:6px;font:700 10px/1 var(--mono);letter-spacing:.04em;padding:5px 8px;border-radius:999px}

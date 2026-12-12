@@ -13,9 +13,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>try{var t=localStorage.getItem('ss-theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <link rel="stylesheet" href="./tokens.css">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,500&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{ --display:"Fraunces",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; }
+  /* all-sans, to match the AI Swarm dashboard: headings are weighty sans, not serif */
+  :root{ --display:'Avenir Next','Avenir','Nunito Sans',system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; }
   body{background:var(--soft);overflow-x:hidden}
   .wrap{max-width:1000px;margin:0 auto;padding:0 28px;width:100%}
   ::selection{background:var(--accent);color:var(--ink)}
@@ -33,9 +34,9 @@
   .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:52px;align-items:center}
   @media(max-width:860px){.hero-grid{grid-template-columns:1fr;gap:38px}.heroViz-host{order:-1}}
   .eyebrow{font:700 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 20px}
-  h1.claim{font-family:var(--display);font-optical-sizing:auto;font-weight:400;
-    font-size:clamp(38px,5.6vw,62px);line-height:1.02;letter-spacing:-.018em;margin:0 0 24px;color:var(--ink)}
-  h1.claim em{font-style:italic;font-weight:500}
+  h1.claim{font-family:var(--display);font-weight:800;
+    font-size:clamp(38px,5.6vw,60px);line-height:1.03;letter-spacing:-.03em;margin:0 0 24px;color:var(--ink)}
+  h1.claim em{font-style:normal;font-weight:800;color:var(--accent)}
   .sub{font-size:clamp(16px,1.7vw,18.5px);line-height:1.58;color:var(--muted);max-width:46ch;margin:0 0 30px}
   .sub b{color:var(--ink);font-weight:600}
   .cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -61,15 +62,15 @@
 
   /* ── the line: one honest sentence, big, set apart ── */
   .line{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:56px 0;margin-top:40px}
-  .line p{font-family:var(--display);font-weight:400;font-size:clamp(24px,3.4vw,38px);line-height:1.22;
-    letter-spacing:-.01em;max-width:24ch;margin:0;color:var(--ink)}
-  .line p em{font-style:italic}
+  .line p{font-family:var(--display);font-weight:800;font-size:clamp(24px,3.4vw,36px);line-height:1.18;
+    letter-spacing:-.025em;max-width:24ch;margin:0;color:var(--ink)}
+  .line p em{font-style:normal;color:var(--accent)}
   .line .by{margin-top:22px;font:500 13px/1.6 var(--mono);color:var(--muted);max-width:52ch}
 
   /* ── proof: a REAL task card — diff front and centre ── */
   .proof{padding:72px 0 20px}
   .sec-eye{font:700 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
-  .sec-h{font-family:var(--display);font-weight:400;font-size:clamp(26px,3.2vw,34px);line-height:1.1;letter-spacing:-.015em;margin:0 0 8px}
+  .sec-h{font-family:var(--display);font-weight:800;font-size:clamp(26px,3.2vw,33px);line-height:1.08;letter-spacing:-.028em;margin:0 0 8px}
   .sec-s{color:var(--muted);font-size:15.5px;line-height:1.55;max-width:56ch;margin:0 0 28px}
   .card{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--paper);overflow:hidden;box-shadow:var(--shadow)}
   .card-h{display:flex;align-items:center;gap:13px;padding:16px 18px;border-bottom:1px solid var(--line)}
@@ -123,8 +124,8 @@
 
   /* ── close ── */
   .close{text-align:center;padding:88px 0 44px}
-  .close h2{font-family:var(--display);font-weight:400;font-size:clamp(28px,4vw,44px);letter-spacing:-.02em;margin:0 0 12px}
-  .close h2 em{font-style:italic}
+  .close h2{font-family:var(--display);font-weight:800;font-size:clamp(28px,4vw,42px);letter-spacing:-.03em;margin:0 0 12px}
+  .close h2 em{font-style:normal;color:var(--accent)}
   .close p{color:var(--muted);font-size:16px;margin:0 0 26px}
   footer{border-top:1px solid var(--line);padding:28px 0;margin-top:40px}
   .foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
@@ -244,7 +245,7 @@
   <section class="hitl"><div class="wrap hitl-grid">
     <div>
       <p class="sec-eye">Human in the loop</p>
-      <h2 class="sec-h">The machine verifies. <em style="font-family:var(--display);font-style:italic">You</em> decide.</h2>
+      <h2 class="sec-h">The machine verifies. <em style="font-style:normal;color:var(--accent)">You</em> decide.</h2>
       <p class="sec-s">Some work a browser can check. Some needs a person — a judgement call, a thing with real-world consequences. Mark those tasks <code style="font-family:var(--mono);background:var(--soft2);padding:2px 6px;border-radius:5px">"class": "human"</code> and the swarm won't touch them. They surface <b style="color:var(--ink)">first</b>, as a decision waiting on you — ahead of the verified work. Supervise, don't just read a report.</p>
     </div>
     <div class="queue" aria-label="Example: tasks waiting on a human decision">
@@ -300,7 +301,8 @@
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // five lane hues (gold → green → teal → violet → coral), graded like the reference
-    var LANES=[ [214,160,60], [120,190,70], [70,180,170], [150,110,220], [230,110,95] ];
+    // lanes harmonised to the dashboard: accent blue, violet, teal, green, amber
+    var LANES=[ [91,124,250], [138,110,235], [70,175,180], [95,185,130], [220,165,90] ];
     var threads=[], W=0, H=0, DPR=1, ship, gateY, baseY, cx;
 
     function readCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }

@@ -1350,6 +1350,15 @@ class Component extends DCLogic {
       extra: 0, moves: {}, held: null, speedMul: 1, checks: { requests: true, themes: true },
       trace: null, slash: '', customSkills: [], vscode: true
     });
+    // hydrate persisted agent edits (survives reload; shaped like agents.json)
+    try {
+      const saved = JSON.parse(localStorage.getItem('swarm:agents') || 'null');
+      if (saved && typeof saved === 'object') {
+        if (saved.edits) this.state.edits = saved.edits;
+        if (saved.accepted) this.state.accepted = saved.accepted;
+        if (Array.isArray(saved.customSkills)) this.state.customSkills = saved.customSkills;
+      }
+    } catch (e) {}
     this._viewKey = ''; this._vflip = 0;
     ['togglePlay', 'replay', 'toggleLoop', 'toggleTheme', 'toggleRail', 'clearSel', 'onScrub', 'onKey', 'onGlobDraft', 'addGlob', 'onGlobKey', 'addAgent', 'removeAgent', 'resetWhatIf', 'dragEnd', 'allowDrop', 'dropProc', 'dropPalette'].forEach((k) => { this[k] = this[k].bind(this); });
   }
@@ -1480,6 +1489,7 @@ class Component extends DCLogic {
     Object.keys(old).forEach((k) => { if (Number(k) < B.lanes0) edits[k] = old[k]; });
     const sel = this.state.sel;
     this._restart({ retries: 0, human: 'off', extra: 0, moves: {}, accepted: {}, decided: {}, edits: edits, held: null, sel: sel && sel.kind === 'agent' && sel.id >= B.lanes0 ? { kind: 'agent', id: 0 } : sel });
+    this._persistAgents({ edits: edits, accepted: {} });
   }
   _moveTask(id, lane) {
     const B = this._base(), moves = Object.assign({}, this.state.moves);
@@ -1530,16 +1540,26 @@ class Component extends DCLogic {
     const h = this.state.held;
     if (h && h.type === 'placed') this._unplace(h.id); else if (h) this.setState({ held: null });
   }
+  // Persist agent edits + accepted improvements + any custom skills, shaped like
+  // agents.json, so they survive a reload (and a future engine run could read them).
+  _persistAgents(next) {
+    try {
+      const s = Object.assign({}, { edits: this.state.edits, accepted: this.state.accepted, customSkills: this.state.customSkills }, next || {});
+      localStorage.setItem('swarm:agents', JSON.stringify({ version: 1, edits: s.edits, accepted: s.accepted, customSkills: s.customSkills }));
+    } catch (e) {}
+  }
   _edit(lane, patch) {
     const edits = Object.assign({}, this.state.edits);
     edits[lane] = Object.assign({}, edits[lane] || {}, patch);
     this.setState({ edits: edits });
+    this._persistAgents({ edits: edits });
   }
   _judge(lane, id, verdict) {
     const accepted = Object.assign({}, this.state.accepted);
     const mine = Object.assign({}, accepted[lane] || {});
     if (verdict) mine[id] = verdict; else delete mine[id];
     accepted[lane] = mine;
+    this._persistAgents({ accepted: accepted });
     this.setState({ accepted: accepted });
   }
   onGlobDraft(e) { this.setState({ globDraft: e && e.target ? String(e.target.value) : '' }); }
@@ -2460,8 +2480,8 @@ class Component extends DCLogic {
       const isCustom = PRESET.indexOf(cfg.model) < 0;
       const q = String(st.slash || ''), term = q.replace(/^\//, '').trim().toLowerCase();
       const slug = term.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-      const attach = (id) => () => { const cur = this._cfg(this._model(), lane).skills, edits = Object.assign({}, this.state.edits); if (cur.indexOf(id) < 0) edits[lane] = Object.assign({}, edits[lane] || {}, { skills: cur.concat([id]) }); this.setState({ edits: edits, slash: '' }); };
-      const create = (id) => () => { const cur = this._cfg(this._model(), lane).skills, edits = Object.assign({}, this.state.edits); edits[lane] = Object.assign({}, edits[lane] || {}, { skills: cur.concat([id]) }); this.setState({ customSkills: (this.state.customSkills || []).concat([{ id: id, preset: 'New skill. Say what it does, then add asserts for done.' }]), edits: edits, slash: '' }); };
+      const attach = (id) => () => { const cur = this._cfg(this._model(), lane).skills, edits = Object.assign({}, this.state.edits); if (cur.indexOf(id) < 0) edits[lane] = Object.assign({}, edits[lane] || {}, { skills: cur.concat([id]) }); this.setState({ edits: edits, slash: '' }); this._persistAgents({ edits: edits }); };
+      const create = (id) => () => { const cur = this._cfg(this._model(), lane).skills, edits = Object.assign({}, this.state.edits); edits[lane] = Object.assign({}, edits[lane] || {}, { skills: cur.concat([id]) }); const customSkills = (this.state.customSkills || []).concat([{ id: id, preset: 'New skill. Say what it does, then add asserts for done.' }]); this.setState({ customSkills: customSkills, edits: edits, slash: '' }); this._persistAgents({ edits: edits, customSkills: customSkills }); };
       const opts = B.libIds.filter((id) => cfg.skills.indexOf(id) < 0 && (!term || id.toLowerCase().indexOf(term) >= 0)).map((id) => ({ id: '/' + id, preset: B.lib[id].preset, pick: attach(id) }));
       if (slug && !B.lib[slug]) opts.push({ id: '/' + slug, preset: 'Create this skill and attach it', pick: create(slug) });
       const acc = (st.accepted || {})[lane] || {};

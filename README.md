@@ -6,7 +6,7 @@
 
 [**▶ Live demo**](https://sinhaankur.github.io/swarmstand/swarm/) &nbsp;·&nbsp; [**About**](https://sinhaankur.github.io/swarmstand/) &nbsp;·&nbsp; MIT &nbsp;·&nbsp; Node + Playwright
 
-![The swarmstand dashboard — agents calling an LLM, the files they touch, a verify gate, and what ships](docs/hero-swarm.png)
+![The swarmstand dashboard in motion — agents calling an LLM, the files they touch flowing through a verify gate, and what ships](docs/swarm.gif)
 
 </div>
 

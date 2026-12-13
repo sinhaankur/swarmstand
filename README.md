@@ -1,59 +1,67 @@
+<div align="center">
+
 # swarmstand
 
-**A local, no-black-box view of what your build agent did.**
+### Watch a swarm of AI agents build your code — and verify every change before it ships.
 
-[**Live site →**](https://sinhaankur.github.io/swarmstand/) · MIT · runs anywhere with Node + Playwright
+[**▶ Live demo**](https://sinhaankur.github.io/swarmstand/swarm/) &nbsp;·&nbsp; [**About**](https://sinhaankur.github.io/swarmstand/) &nbsp;·&nbsp; MIT &nbsp;·&nbsp; Node + Playwright
 
-When an AI agent builds something, you want to see *what it actually did* before you trust it.
-swarmstand runs your backlog through a **verify gate** — a fresh headless browser (not an LLM)
-that checks the live result — and shows you the **diff, the checks, and the screenshots** in one
-crafted board. Runs locally, from a shell, against any repo.
+![The swarmstand dashboard — agents calling an LLM, the files they touch, a verify gate, and what ships](docs/hero-swarm.png)
 
-![the swarmstand board — a radial run-visualization with a GitHub-style diff viewer](site/img/board-dark.png)
+</div>
 
-## Why
+---
 
-The single most important surface for a coding agent is the **diff** — it's the control point,
-not a log to skim. swarmstand puts the diff front-and-centre (never behind a toggle), alongside
-an honest verify gate, so "done" means *verified*, not *claimed*.
+Agents build in parallel, each in its own git worktree. A **verify gate** — a fresh
+headless browser, **not an LLM** — checks the live result. A living dashboard shows you
+the agents, the LLM they call, the files they touch, the gate, and exactly what ships.
 
-- **The gate is plain code, not AI.** An LLM shouldn't grade its own homework. The gate opens a
-  fresh browser and checks: `0 console errors`, `0 failed requests`, your asserts, in light **and**
-  dark. Nothing passes on a summary.
-- **Supervise, don't report.** Failures surface first ("needs you"), then anything waiting on a
-  human decision, then the verified work.
-- **One source of truth.** The card, the diff and the status never disagree.
+**An agent shouldn't grade its own homework.** swarmstand is the layer that makes running
+agents unattended *safe*: you always see the diff, and nothing passes on a summary.
 
-## Use it
-
-In any repo that has a `.swarm/backlog.json`:
+## Try it in 30 seconds
 
 ```sh
-npx swarmstand            # run the gate over the backlog, then open the board
-npx swarmstand --swarm    # run the full swarm: a worker per task, in parallel, each gated
-npx swarmstand --swarm --workers 4   # set parallelism (default 2)
-npx swarmstand --swarm --dry         # no-op workers — prove the loop without an agent
-npx swarmstand --board    # just open the board for the last run
-npx swarmstand --run      # run the gate, no browser
-npx swarmstand --list     # list the backlog
-npx swarmstand --plan     # show safe vs human-gated; run nothing
+npx swarmstand --swarm    # run a swarm of workers, each gated, then open the board
 ```
 
-Needs [Playwright](https://playwright.dev) available (project-local or global) and Node 18+.
+Or just **[open the live dashboard](https://sinhaankur.github.io/swarmstand/swarm/)** — it runs a sample swarm right in your browser.
+
+## How it works
+
+**Orchestrator → workers → gate → ship.**
+
+1. **Workers, in parallel.** Every task gets a worker in its own git worktree (`swarm/<id>`), so N run at once without touching each other or your working tree.
+2. **Pluggable agents.** A worker is any shell command — `claude -p`, a script, your own agent CLI. swarmstand is model-agnostic. It's told which task it owns via `SWARM_TASK`, `SWARM_ROUTE`, `SWARM_TOUCHES`.
+3. **The gate is plain code.** A fresh browser verifies each worktree: `0 console errors`, `0 failed requests`, your asserts, in **light and dark**. An LLM never grades its own work.
+4. **You decide what ships.** Failures surface first, then human decisions, then the verified work. Worktrees are torn down after; the repo is left pristine.
+
+## The dashboard
+
+The **[live dashboard](https://sinhaankur.github.io/swarmstand/swarm/)** visualizes a run as a living graph — agents, the LLM, the files, the gate, the ship — with an agent rail, a flow view, and an **agent editor** where you shape each agent (model, instructions, skills, allowed files, definition-of-done) and improve it from its gate failures.
+
+<div align="center">
+
+![The board — the diff front and centre, with checks, activity and screenshots](docs/hero-board.png)
+
+</div>
+
+The board puts the **diff** front and centre (never behind a toggle) — it's the control point, not a log to skim — alongside the checks, a plain-English activity log, and the screenshots the gate captured.
 
 ## The backlog
 
-A backlog is machine-checkable task definitions — what "done" means, as asserts the gate can run:
+Point it at any repo with a `.swarm/backlog.json` — machine-checkable definitions of "done":
 
 ```json
 {
   "project": "my-app",
+  "run": "claude -p \"$SWARM_TITLE\"",
   "tasks": [
     {
       "id": "add-faq",
       "title": "FAQ section is present and opens",
-      "class": "safe",                       // safe = the gate may verify it; "human" = needs a decision
-      "touches": ["index.html"],             // files the task changed → the diff
+      "class": "safe",
+      "touches": ["index.html"],
       "route": "/",
       "themes": ["light", "dark"],
       "asserts": [
@@ -65,51 +73,34 @@ A backlog is machine-checkable task definitions — what "done" means, as assert
 }
 ```
 
-Assert kinds: `count` · `exists` · `textContains` · `textNotContains` · `click` (`thenHasClass` / `thenTextIs`).
-See [`examples/certifold`](examples/certifold) for a real one and [`examples/hello`](examples/hello) for a self-contained swarm demo.
+`class: "safe"` = the gate may verify it; `"human"` = it waits on a person. Assert kinds:
+`count` · `exists` · `textContains` · `textNotContains` · `click`.
 
-## The swarm
-
-`--swarm` runs the backlog as an actual swarm — **orchestrator → workers → gate → ship**:
-
-1. Every `safe` task gets a **worker in its own git worktree** (branch `swarm/<id>`), so N tasks
-   build in parallel without touching each other or your working tree. `human` tasks stay in the
-   "needs you" queue.
-2. A worker is a **pluggable shell command** — swarmstand is model-agnostic. Set it per task
-   (`"run": "..."`) or once for the backlog (top-level `"run"`). The command's CWD is the
-   worktree; it's told which task it owns via `SWARM_TASK`, `SWARM_TITLE`, `SWARM_ROUTE`,
-   `SWARM_TOUCHES`. Point it at your agent CLI, a script, anything.
-3. The **gate runs against each worktree** — so what's verified is the *worker's* output, in a
-   fresh browser, light + dark. A non-zero worker exit fails the task even if the page renders.
-4. Worktrees and `swarm/*` branches are torn down after results are collected; the repo is left
-   pristine.
+## Commands
 
 ```sh
-node examples/hello/make-demo.mjs        # stamp a throwaway git repo and run the swarm
-node examples/hello/make-demo.mjs --dry  # same, with no-op workers
+npx swarmstand --swarm                # a worker per task, in parallel, each gated → board
+npx swarmstand --swarm --workers 4    # set parallelism (default 2)
+npx swarmstand --swarm --dry          # no-op workers — prove the loop without an agent
+npx swarmstand                        # gate the backlog in place, then open the board
+npx swarmstand --board                # just open the board for the last run
+npx swarmstand --list | --plan        # list the backlog / show safe vs human-gated
 ```
 
-A **real agent** as the worker — [`examples/hello-agent`](examples/hello-agent) wires `claude -p`
-(non-interactive, edits only) as the `run` command. It builds a missing section from a
-natural-language task in its own worktree; the gate verifies the agent's output exactly:
+Needs [Playwright](https://playwright.dev) (project-local or global) and Node 18+.
 
-```sh
-node examples/hello-agent/make-demo.mjs  # requires the `claude` CLI on PATH
-```
+## Examples
 
-## What it shows per task
+| | |
+|---|---|
+| [`examples/hello`](examples/hello) | A self-contained swarm demo — `node examples/hello/make-demo.mjs` |
+| [`examples/hello-agent`](examples/hello-agent) | A **real** `claude -p` worker building a section, gated |
+| [`examples/certifold`](examples/certifold) | A real-world backlog |
 
-- **Diff** — the git diff of the touched files (syntax-coloured, `+added −removed`), front and centre.
-- **Checks** — every assert, in each theme, pass/fail with detail.
-- **Activity** — a plain-English log: built → verified → result.
-- **Screens** — the screenshots the gate captured (light + dark).
+---
 
-## How it fits a swarm
-
-swarmstand is both the **engine** and the **watch + review** surface for an agent build loop
-(orchestrator → workers → **gate** → ship). `--swarm` runs the loop; the board is how you
-supervise it. It's the part that makes running agents unattended *safe* — every task builds in
-its own worktree, is verified by plain code (not an LLM), and you can always see, in a diff,
-exactly what was done.
+<div align="center">
 
 Built to the design bar of [sinhaankur.com](https://www.sinhaankur.com). MIT.
+
+</div>

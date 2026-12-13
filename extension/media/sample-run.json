@@ -1,0 +1,516 @@
+{
+  "project": "storefront",
+  "lanes": 5,
+  "passed": 6,
+  "failed": 1,
+  "elapsedMs": 14200,
+  "humanQueue": [
+    {
+      "id": "launch-price",
+      "title": "Set the launch price"
+    }
+  ],
+  "repo": {
+    "name": "storefront",
+    "branch": "main",
+    "head": "e03b6c7"
+  },
+  "history": [
+    {
+      "sha": "9f2c1ab",
+      "when": "3 days ago",
+      "author": "you",
+      "message": "Scaffold storefront routes",
+      "files": [
+        "app/checkout/page.tsx",
+        "components/nav.tsx"
+      ]
+    },
+    {
+      "sha": "41d07e3",
+      "when": "2 days ago",
+      "author": "you",
+      "message": "Add cart drawer and reducer",
+      "files": [
+        "components/cart-drawer.tsx",
+        "lib/cart.ts"
+      ]
+    },
+    {
+      "sha": "c8a55f0",
+      "when": "yesterday",
+      "author": "swarm",
+      "message": "Merge swarm/footer, verified",
+      "files": [
+        "components/footer.tsx"
+      ]
+    },
+    {
+      "sha": "7be9d14",
+      "when": "yesterday",
+      "author": "you",
+      "message": "Search index and product cards",
+      "files": [
+        "lib/search-index.ts",
+        "components/product-card.tsx",
+        "components/search.tsx"
+      ]
+    },
+    {
+      "sha": "e03b6c7",
+      "when": "2 hours ago",
+      "author": "you",
+      "message": "Write .swarm/backlog.json for this run",
+      "files": [
+        ".swarm/backlog.json"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "nav",
+      "title": "Rebuild the nav bar",
+      "lane": 0,
+      "ok": true,
+      "ms": 2100,
+      "worker": {
+        "cmd": "claude -p ...",
+        "model": "claude"
+      },
+      "diff": {
+        "files": [
+          {
+            "file": "components/nav.tsx",
+            "added": 14,
+            "removed": 3,
+            "hunks": [
+              {
+                "at": "@@ -18,6 +18,10 @@ export function Nav()",
+                "lines": [
+                  "   const [open, setOpen] = useState(false);",
+                  "-  return <nav className=\"nav\">",
+                  "+  const reduce = useReducedMotion();",
+                  "+  return (",
+                  "+    <motion.nav className=\"nav motion-ready\"",
+                  "+      initial={reduce ? false : enter} animate={rest} transition={house}>",
+                  "       <Logo />"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "hero",
+      "title": "Animate the hero",
+      "lane": 0,
+      "ok": true,
+      "ms": 6200,
+      "worker": {
+        "cmd": "claude -p ...",
+        "model": "claude"
+      },
+      "diff": {
+        "files": [
+          {
+            "file": "components/hero.tsx",
+            "added": 48,
+            "removed": 12,
+            "hunks": [
+              {
+                "at": "@@ -6,5 +6,9 @@ export function Hero()",
+                "lines": [
+                  "-  return <section className=\"hero\">",
+                  "+  const reduce = useReducedMotion();",
+                  "+  return (",
+                  "+    <motion.section className=\"hero motion-ready\"",
+                  "+      variants={reduce ? still : stagger} initial=\"from\" animate=\"to\">",
+                  "       <h1>{title}</h1>"
+                ]
+              }
+            ]
+          },
+          {
+            "file": "styles/motion.css",
+            "added": 22,
+            "removed": 4,
+            "hunks": [
+              {
+                "at": "@@ -1,4 +1,9 @@",
+                "lines": [
+                  "-:root { --ease: ease-out; }",
+                  "+:root { --ease: cubic-bezier(0.16, 1, 0.3, 1); }",
+                  "+@media (prefers-reduced-motion: reduce) {",
+                  "+  .motion-ready { animation: none; transition: none; }",
+                  "+}"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cart",
+      "title": "Test the cart drawer",
+      "lane": 1,
+      "ok": true,
+      "ms": 7400,
+      "worker": {
+        "cmd": "codex exec ...",
+        "model": "gpt"
+      },
+      "diff": {
+        "files": [
+          {
+            "file": "tests/cart-drawer.test.ts",
+            "added": 61,
+            "removed": 0,
+            "status": "added",
+            "hunks": [
+              {
+                "at": "@@ -0,0 +1,61 @@",
+                "lines": [
+                  "+import { render, screen } from '@testing-library/react';",
+                  "+import { CartDrawer } from '../components/cart-drawer';",
+                  "+",
+                  "+test('opens with the items already in the cart', async () => {",
+                  "+  render(<CartDrawer items={[tee]} />);",
+                  "+  expect(await screen.findByText('2 x tee')).toBeVisible();",
+                  "+});"
+                ]
+              }
+            ]
+          },
+          {
+            "file": "components/cart-drawer.tsx",
+            "added": 9,
+            "removed": 2,
+            "hunks": [
+              {
+                "at": "@@ -22,4 +22,6 @@ export function CartDrawer({ items })",
+                "lines": [
+                  "-    <aside className=\"drawer\">",
+                  "+    <aside className=\"drawer\" role=\"dialog\" aria-label=\"Cart\"",
+                  "+      data-testid=\"cart-drawer\">",
+                  "       <CartList items={items} />"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "search",
+      "title": "Make search keyboard-first",
+      "lane": 2,
+      "ok": true,
+      "ms": 9100,
+      "worker": {
+        "cmd": "gemini -p ...",
+        "model": "gemini"
+      },
+      "diff": {
+        "files": [
+          {
+            "file": "components/search.tsx",
+            "added": 73,
+            "removed": 21,
+            "hunks": [
+              {
+                "at": "@@ -40,5 +40,8 @@ function SearchBox()",
+                "lines": [
+                  "     <input",
+                  "-      placeholder=\"Search\"",
+                  "+      role=\"combobox\" aria-expanded={open} aria-controls=\"results\"",
+                  "+      aria-label=\"Search products\"",
+                  "+      onKeyDown={moveActive}",
+                  "       value={q} onChange={onType} />"
+                ]
+              }
+            ]
+          },
+          {
+            "file": "lib/search-index.ts",
+            "added": 38,
+            "removed": 6,
+            "hunks": [
+              {
+                "at": "@@ -12,4 +12,7 @@ export function search(q: string)",
+                "lines": [
+                  "-  return items.filter((i) => i.name.includes(q));",
+                  "+  const needle = q.trim().toLowerCase();",
+                  "+  if (!needle) return [];",
+                  "+  return index.get(needle.slice(0, 2))?.filter((i) => i.key.includes(needle)) ?? [];"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "checkout",
+      "title": "Fix checkout contrast",
+      "lane": 3,
+      "ok": false,
+      "ms": 11800,
+      "worker": {
+        "cmd": "claude -p ...",
+        "model": "claude"
+      },
+      "diff": {
+        "files": [
+          {
+            "file": "app/checkout/page.tsx",
+            "added": 52,
+            "removed": 16,
+            "hunks": [
+              {
+                "at": "@@ -31,5 +31,7 @@ export default function Checkout()",
+                "lines": [
+                  "-      <div className=\"total\">Total {total}</div>",
+                  "+      <p className=\"total\" aria-live=\"polite\">",
+                  "+        Total <strong>{total}</strong>",
+                  "+      </p>",
+                  "       <PayButton disabled={!ready} />"
+                ]
+              }
+            ]
+          },
+          {
+            "file": "components/pay-button.tsx",
+            "added": 19,
+            "removed": 7,
+            "hunks": [
+              {
+                "at": "@@ -9,4 +9,6 @@ export function PayButton({ disabled })",
+                "lines": [
+                  "-    <div className=\"pay\" onClick={pay}>Pay now</div>",
+                  "+    <button type=\"submit\" className=\"pay\" disabled={disabled}>",
+                  "+      Pay now",
+                  "+    </button>"
+                ]
+              },
+              {
+                "at": "@@ -30,2 +32,3 @@ .pay",
+                "lines": [
+                  " .pay { background: var(--accent); color: #fff; }",
+                  "+.pay:disabled { background: #333a48; color: #7c8698; }"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "0 console errors",
+          "ok": true
+        },
+        {
+          "name": "0 failed requests",
+          "ok": true
+        },
+        {
+          "name": "task asserts",
+          "ok": true,
+          "note": "4 of 4"
+        },
+        {
+          "name": "light + dark",
+          "ok": false,
+          "note": "Pay button contrast 3.1:1 in dark, disabled state"
+        }
+      ],
+      "learn": [
+        {
+          "kind": "rule",
+          "text": "Check contrast in every state (hover, focus, disabled), in both themes."
+        },
+        {
+          "kind": "assert",
+          "text": "contrast at least 4.5:1 on .pay-button:disabled"
+        }
+      ]
+    },
+    {
+      "id": "product-card",
+      "title": "Add hover motion to product cards",
+      "lane": 4,
+      "ok": true,
+      "ms": 4300,
+      "worker": {
+        "cmd": "codex exec ...",
+        "model": "gpt"
+      },
+      "diff": {
+        "files": [
+          {
+            "file": "components/product-card.tsx",
+            "added": 33,
+            "removed": 11,
+            "hunks": [
+              {
+                "at": "@@ -14,4 +14,6 @@ export function ProductCard({ item })",
+                "lines": [
+                  "-    <article className=\"card\">",
+                  "+    <motion.article className=\"card motion-ready\"",
+                  "+      whileHover={reduce ? null : lift} transition={house}>",
+                  "       <img src={item.image} alt={item.name} />"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "title": "Stagger the reviews list",
+      "lane": 4,
+      "ok": true,
+      "ms": 8900,
+      "worker": {
+        "cmd": "codex exec ...",
+        "model": "gpt"
+      },
+      "diff": {
+        "files": [
+          {
+            "file": "components/reviews.tsx",
+            "added": 57,
+            "removed": 5,
+            "hunks": [
+              {
+                "at": "@@ -8,4 +8,7 @@ export function Reviews({ list })",
+                "lines": [
+                  "-    <ul className=\"reviews\">",
+                  "+    <motion.ul className=\"reviews motion-ready\"",
+                  "+      variants={reduce ? still : stagger} initial=\"from\" animate=\"to\">",
+                  "       {list.map(renderReview)}"
+                ]
+              }
+            ]
+          },
+          {
+            "file": "lib/reviews.ts",
+            "added": 24,
+            "removed": 2,
+            "hunks": [
+              {
+                "at": "@@ -3,3 +3,6 @@",
+                "lines": [
+                  "-export const byDate = (a, b) => b.at - a.at;",
+                  "+export const byDate = (a: Review, b: Review) => b.at - a.at;",
+                  "+export const firstPage = (list: Review[], size = 6) =>",
+                  "+  [...list].sort(byDate).slice(0, size);"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "agents": [
+    {
+      "lane": 0,
+      "name": "Frontend",
+      "version": 2,
+      "skills": [
+        "house-motion"
+      ],
+      "instructions": "You are a frontend agent. Match the house motion style. Prefer small, GPU-cheap changes."
+    },
+    {
+      "lane": 1,
+      "name": "Tests",
+      "version": 1,
+      "skills": [
+        "test-writer"
+      ],
+      "instructions": "You write the test first. One behaviour per test, no network."
+    },
+    {
+      "lane": 2,
+      "name": "Search",
+      "version": 3,
+      "skills": [
+        "a11y-pass"
+      ],
+      "instructions": "You own search. Keyboard first, then pointer. Keep the index small."
+    },
+    {
+      "lane": 3,
+      "name": "A11y",
+      "version": 3,
+      "skills": [
+        "a11y-pass"
+      ],
+      "instructions": "You fix accessibility. Real buttons and labels, text contrast at least 4.5:1."
+    },
+    {
+      "lane": 4,
+      "name": "Catalog",
+      "version": 2,
+      "skills": [
+        "house-motion"
+      ],
+      "instructions": "You polish catalog components. Motion is quiet and never blocks input."
+    }
+  ],
+  "skills": [
+    {
+      "id": "house-motion",
+      "preset": "Apply the Framer Motion house style.",
+      "tools": [
+        "Read",
+        "Edit",
+        "Write"
+      ],
+      "asserts": [
+        "exists .motion-ready",
+        "reduced motion renders a still frame"
+      ]
+    },
+    {
+      "id": "a11y-pass",
+      "preset": "Fix contrast and roles until axe is clean.",
+      "tools": [
+        "Read",
+        "Edit"
+      ],
+      "asserts": [
+        "0 axe violations",
+        "light + dark"
+      ]
+    },
+    {
+      "id": "test-writer",
+      "preset": "Add a test and prove it runs green.",
+      "tools": [
+        "Read",
+        "Write",
+        "Bash"
+      ],
+      "asserts": [
+        "new test runs green",
+        "0 failed requests"
+      ]
+    },
+    {
+      "id": "blender-glb",
+      "preset": "Export a model to glTF per the pipeline.",
+      "tools": [
+        "Read",
+        "Bash"
+      ],
+      "asserts": [
+        "exists model.glb"
+      ]
+    }
+  ]
+}

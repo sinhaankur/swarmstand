@@ -6,3 +6,6 @@ board/data/status.json
 **/.swarm/status.json
 **/.swarm/shot-*.png
 .DS_Store
+
+# packaged extension (build artifact)
+*.vsix

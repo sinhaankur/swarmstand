@@ -1,0 +1,119 @@
+{
+  "name": "swarm-panel",
+  "displayName": "Swarm",
+  "description": "Describe what you want, check the plan, watch a swarm of coding agents build it, then ship or undo each result in one click.",
+  "version": "0.1.0",
+  "publisher": "swarmstand",
+  "preview": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "agents",
+    "swarm",
+    "vibe coding",
+    "worktree",
+    "review"
+  ],
+  "icon": "media/icon.png",
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In an untrusted folder Swarm only displays a run file. Planning with a model and running commands are turned off."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "swarm.open",
+        "title": "Open Swarm",
+        "category": "Swarm",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "swarm.reload",
+        "title": "Reload the Run File",
+        "category": "Swarm"
+      },
+      {
+        "command": "swarm.writeSample",
+        "title": "Write a Sample Run File",
+        "category": "Swarm"
+      },
+      {
+        "command": "swarm.showWalkthrough",
+        "title": "Show the Walkthrough Again",
+        "category": "Swarm"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "swarm.reload",
+          "when": "activeWebviewPanelId == 'swarm.panel'",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Swarm",
+      "properties": {
+        "swarm.runFile": {
+          "type": "string",
+          "default": ".swarm/run.json",
+          "scope": "resource",
+          "markdownDescription": "Where your runner writes its results, relative to the workspace folder. Swarm watches this file and redraws when it changes."
+        },
+        "swarm.runCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The command that starts your agents. `${backlog}` is the plan Swarm saved and `${runFile}` is where results should be written. Swarm shows you the command and runs it in a terminal only after you confirm. Example: `my-runner --backlog ${backlog} --out ${runFile}`"
+        },
+        "swarm.shipCommand": {
+          "type": "string",
+          "default": "git merge --no-ff ${branch} -m \"swarm: ship [${task}]\"",
+          "scope": "machine-overridable",
+          "markdownDescription": "What **Ship** does to a result that passed. `${task}` is the task id and `${branch}` is its branch (`swarm/<task>`)."
+        },
+        "swarm.undoCommand": {
+          "type": "string",
+          "default": "git revert --no-edit -m 1 \"$(git log --merges -F --grep=\"swarm: ship [${task}]\" -n 1 --format=%H)\"",
+          "scope": "machine-overridable",
+          "markdownDescription": "What **Undo** does to a shipped result. The default reverts the merge commit that Ship made. It needs a shell that understands `$( )`, such as bash, zsh or PowerShell."
+        },
+        "swarm.retryCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "What **Fix it for me** runs for a task that failed the check. `${task}` is the task id. Leave empty if your runner cannot retry one task."
+        },
+        "swarm.plannerModel": {
+          "type": "string",
+          "default": "",
+          "scope": "window",
+          "markdownDescription": "Model family used to turn your prompt into a plan, for example `gpt-4o`. Leave empty to use the first chat model your VS Code sign-in offers. Used only where the editor provides the Language Model API (VS Code / Copilot)."
+        },
+        "swarm.plannerCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "A command that turns your prompt into a plan, for editors **without** the built-in Language Model API (Cursor, Antigravity, or VS Code with no chat sign-in). `${prompt}` is your request and `${backlog}` is where to write `.swarm/backlog.json`. Swarm shows the command and runs it in a terminal only after you confirm — so your own agent CLI does the planning, not a built-in model. Example: `claude -p \"plan this as .swarm/backlog.json tasks: ${prompt}\"`"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package --no-dependencies"
+  }
+}

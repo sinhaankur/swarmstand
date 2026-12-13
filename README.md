@@ -48,6 +48,21 @@ The **[live dashboard](https://sinhaankur.github.io/swarmstand/swarm/)** visuali
 
 The board puts the **diff** front and centre (never behind a toggle) — it's the control point, not a log to skim — alongside the checks, a plain-English activity log, and the screenshots the gate captured.
 
+## In your editor — VS Code, Cursor, Antigravity
+
+The dashboard also ships as an editor extension ([`extension/`](extension)) — describe
+what you want, see the plan, watch the swarm build it, then ship or undo each result
+in one click, without leaving the editor. It runs in **VS Code and its forks** (Cursor,
+Antigravity): the same `.vsix`, the same panel.
+
+- **Planning** uses VS Code's built-in model (Copilot) where available; in Cursor /
+  Antigravity you set `swarm.plannerCommand` to **your own agent CLI** — a swarm of
+  your agents, not one built-in model.
+- **Nothing runs on its own.** Every command (plan, run, ship, undo) is shown and runs
+  in a terminal only after you confirm.
+
+Build it: `cd extension && npx @vscode/vsce package`. See [`extension/README.md`](extension/README.md).
+
 ## The backlog
 
 Point it at any repo with a `.swarm/backlog.json` — machine-checkable definitions of "done":

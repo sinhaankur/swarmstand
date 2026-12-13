@@ -1,0 +1,608 @@
+<div class="sw {{ themeClass }}" data-swarm-root="1" tabIndex="-1" data-onKeyDown="{{ onKey }}" style="outline: none">
+<sc-if value="{{ frame }}" hint-placeholder-val="{{ true }}">
+  <div class="o-frame__tabs" aria-hidden="true">
+    <span class="o-frame__tab">backlog.json</span>
+    <span class="o-frame__tab is-on"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="7" r="2"></circle><circle cx="5" cy="17" r="2"></circle><circle cx="12" cy="4" r="2"></circle><circle cx="12" cy="20" r="2"></circle><circle cx="12" cy="12" r="3"></circle><circle cx="19" cy="12" r="2"></circle></svg>Swarm</span>
+    <span class="o-frame__note">a panel in your editor</span>
+  </div>
+</sc-if>
+<div class="sw-app">
+
+<header class="o-head" data-organism="run-header">
+  <div class="o-head__lede">
+    <div class="o-head__brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="7" r="2"></circle><circle cx="5" cy="17" r="2"></circle><circle cx="12" cy="4" r="2"></circle><circle cx="12" cy="20" r="2"></circle><circle cx="12" cy="12" r="3"></circle><circle cx="19" cy="12" r="2"></circle></svg>
+      <span>swarmstand</span><span class="o-head__crumb">{{ repoLine }} · {{ runState }}</span>
+    </div>
+    <div class="o-head__title">
+      <h1>{{ project }}</h1>
+      <span class="a-pill {{ modeCls }}" data-atom="status-pill">{{ mode }}</span>
+      <p class="o-head__dek">{{ dek }}</p>
+    </div>
+  </div>
+  <div class="o-head__right">
+    <sc-if value="{{ showSimple }}" hint-placeholder-val="{{ true }}">
+      <ol class="m-stepper" data-molecule="stepper" aria-label="Where you are">
+        <sc-for list="{{ sv.steps }}" as="stp" hint-placeholder-count="4"><li class="{{ stp.cls }}"><span>{{ stp.n }}</span>{{ stp.label }}</li></sc-for>
+      </ol>
+    </sc-if>
+    <sc-if value="{{ showPro }}" hint-placeholder-val="{{ false }}">
+      <div class="m-stats" data-molecule="run-stat-group">
+        <sc-for list="{{ stats }}" as="s" hint-placeholder-count="5">
+          <div class="a-stat {{ s.cls }}" data-atom="stat"><span class="a-stat__num">{{ s.num }}<span class="a-stat__of">{{ s.of }}</span></span><span class="a-stat__label"><span class="a-dot {{ s.dot }}" data-atom="status-dot"></span>{{ s.label }}</span></div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <div class="a-tabs is-mode" role="tablist" aria-label="Mode">
+      <span class="a-tabs__rail"><span class="a-tabs__ink" style="width: 50%; transform: translateX({{ modeInkX }}%)"></span></span>
+      <sc-for list="{{ modeTabs }}" as="mt" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{ mt.on }}" disabled="{{ mt.off }}" data-onClick="{{ mt.pick }}">{{ mt.label }}</button></sc-for>
+    </div>
+    <button type="button" class="a-btn is-icon" data-onClick="{{ toggleTheme }}" aria-label="Switch theme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ themeIcon }}"></path></svg></button>
+  </div>
+</header>
+
+<div class="sw-main {{ mainCls }}">
+
+  <sc-if value="{{ showSimple }}" hint-placeholder-val="{{ true }}">
+  <section class="sw-panel o-simple" data-organism="simple-view" aria-label="Swarm">
+    <sc-if value="{{ sv.showPrompt }}" hint-placeholder-val="{{ true }}">
+      <div class="o-simple__hero">
+        <p class="eyebrow">Step 1 of 4</p>
+        <h2>What do you want to build?</h2>
+        <p class="o-simple__dek">Say it in plain words. The swarm splits it into small tasks, and nothing runs until you have seen the plan.</p>
+        <label class="sr" for="sw-prompt">What you want built</label>
+        <textarea id="sw-prompt" class="a-input o-simple__prompt" rows="4" placeholder="Describe what you want built" value="{{ sv.prompt }}" data-onChange="{{ sv.onPrompt }}"></textarea>
+        <div class="o-simple__row"><button type="button" class="a-btn is-primary is-big" disabled="{{ sv.noPrompt }}" data-onClick="{{ sv.toPlan }}">{{ sv.planLabel }}</button><span class="m-note">You check the plan before anything runs.</span></div>
+        <div class="m-examples"><sc-for list="{{ sv.examples }}" as="ex" hint-placeholder-count="3"><button type="button" class="a-task" data-onClick="{{ ex.pick }}">{{ ex.text }}</button></sc-for></div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ sv.showPlan }}" hint-placeholder-val="{{ false }}">
+      <div class="o-simple__plan">
+        <div class="o-simple__top">
+          <div><p class="eyebrow">Step 2 of 4</p><h2>Here is the plan</h2><p class="o-simple__dek">{{ sv.planSub }}</p></div>
+          <div class="a-seg"><button type="button" class="a-btn is-big" data-onClick="{{ sv.toPrompt }}">Back</button><button type="button" class="a-btn is-primary is-big" disabled="{{ sv.runOff }}" data-onClick="{{ sv.startRun }}">{{ sv.runLabel }}</button></div>
+        </div>
+        <div class="m-plan">
+          <sc-for list="{{ sv.plan }}" as="pc" hint-placeholder-count="6">
+            <div class="m-plancard" data-molecule="plan-card" style="animation-delay: {{ pc.delay }}">
+              <span class="a-chip"><svg class="ic is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ pc.glyph }}"></path></svg></span>
+              <div class="m-plancard__txt"><b>{{ pc.title }}</b><span>{{ pc.who }}</span><span>will change {{ pc.files }}</span></div>
+            </div>
+          </sc-for>
+        </div>
+        <p class="m-note">{{ sv.planNote }}</p>
+      </div>
+    </sc-if>
+    <sc-if value="{{ sv.showRun }}" hint-placeholder-val="{{ false }}">
+      <div class="o-simple__run">
+        <div class="o-simple__main">
+          <div><p class="eyebrow">{{ sv.sub }}</p><h2>{{ sv.headline }}</h2></div>
+          <span class="a-bar is-work"><span class="a-bar__fill" style="width: {{ sv.pct }}%"></span></span>
+          <div class="o-simple__list">
+            <sc-for list="{{ sv.rows }}" as="rw" hint-placeholder-count="6">
+              <div class="m-row {{ rw.cls }}" data-molecule="simple-task">
+                <span class="a-chip"><svg class="ic is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ rw.glyph }}"></path></svg></span>
+                <div class="m-row__txt">
+                  <div class="m-row__head"><b>{{ rw.title }}</b><span class="a-pill {{ rw.pillCls }}">{{ rw.word }}</span><sc-if value="{{ rw.hasDiff }}" hint-placeholder-val="{{ false }}"><span class="a-diff"><span class="a-diff__add">+{{ rw.added }}</span><span class="a-diff__rem">−{{ rw.removed }}</span></span></sc-if></div>
+                  <p>{{ rw.who }}: {{ rw.line }}</p>
+                  <span class="a-bar {{ rw.pillCls }}"><span class="a-bar__fill" style="width: {{ rw.pct }}%"></span></span>
+                </div>
+                <div class="m-row__acts"><sc-if value="{{ rw.hasPrimary }}" hint-placeholder-val="{{ false }}"><button type="button" class="a-btn is-small is-primary" data-onClick="{{ rw.primary }}">{{ rw.primaryLabel }}</button></sc-if><button type="button" class="a-btn is-small" data-onClick="{{ rw.secondary }}">{{ rw.secondaryLabel }}</button></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <aside class="o-simple__side" aria-label="Needs you">
+          <div class="o-simple__sidehead"><h3>Needs you</h3><sc-if value="{{ sv.hasNeeds }}" hint-placeholder-val="{{ false }}"><span class="a-count">{{ sv.needsCount }}</span></sc-if><sc-if value="{{ sv.shipAllShow }}" hint-placeholder-val="{{ false }}"><button type="button" class="a-btn is-small is-primary" data-onClick="{{ sv.shipAll }}">{{ sv.shipAllLabel }}</button></sc-if></div>
+          <div class="o-simple__needs">
+            <sc-for list="{{ sv.needs }}" as="nd" hint-placeholder-count="2">
+              <div class="m-need {{ nd.cls }}" data-molecule="needs-you-card"><b>{{ nd.title }}</b><p>{{ nd.sub }}</p>
+                <div class="a-seg"><button type="button" class="a-btn is-small is-primary" data-onClick="{{ nd.primary }}">{{ nd.primaryLabel }}</button><sc-if value="{{ nd.hasSecondary }}" hint-placeholder-val="{{ true }}"><button type="button" class="a-btn is-small" data-onClick="{{ nd.secondary }}">{{ nd.secondaryLabel }}</button></sc-if></div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ sv.noNeeds }}" hint-placeholder-val="{{ false }}"><p class="m-empty">{{ sv.needsEmpty }}</p></sc-if>
+          </div>
+          <sc-if value="{{ sv.hasDone }}" hint-placeholder-val="{{ false }}">
+            <div class="o-simple__shipped"><h3>Shipped by you</h3>
+              <sc-for list="{{ sv.done }}" as="dn" hint-placeholder-count="1"><div class="m-shipped"><span class="m-shipped__txt"><b>{{ dn.title }}</b><span>{{ dn.sub }}</span></span><button type="button" class="a-btn is-small" data-onClick="{{ dn.undo }}">Undo</button></div></sc-for>
+            </div>
+          </sc-if>
+        </aside>
+      </div>
+    </sc-if>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{ showPro }}" hint-placeholder-val="{{ false }}">
+  <section class="sw-panel o-rail {{ railCls }}" data-organism="agent-rail" aria-label="Agents">
+    <div class="o-rail__head">
+      <div class="o-sec__head">
+        <h2>Agents</h2><span class="o-sec__count">{{ agentCount }}</span>
+        <button type="button" class="a-btn is-small o-rail__toggle" data-onClick="{{ toggleRail }}" aria-expanded="{{ railOpen }}">{{ railToggle }}</button>
+      </div>
+      <p class="o-rail__dek">{{ rail.dek }}</p>
+    </div>
+    <div class="o-rail__mini" aria-hidden="true">
+      <sc-for list="{{ agents }}" as="a" hint-placeholder-count="5"><span class="o-rail__pip {{ a.pillCls }}"><svg class="ic is-solid" viewBox="0 0 24 24"><path d="{{ a.glyph }}"></path></svg><span class="a-dot {{ a.dotCls }}"></span></span></sc-for>
+    </div>
+    <div class="o-rail__list">
+      <sc-for list="{{ agents }}" as="a" hint-placeholder-count="5">
+        <div class="m-agent {{ a.cls }}" data-molecule="agent-card" style="animation-delay: {{ a.delay }}" data-onDragOver="{{ allowDrop }}" data-onDrop="{{ a.drop }}">
+          <button type="button" class="m-agent__main" data-onClick="{{ a.select }}" aria-pressed="{{ a.selected }}" aria-label="{{ a.aria }}">
+            <span class="m-agent__top">
+              <span class="a-chip" data-atom="icon-chip"><svg class="ic is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ a.glyph }}"></path></svg></span>
+              <span class="m-agent__id"><span class="m-agent__name">{{ a.name }}<span class="m-agent__ver">{{ a.ver }}</span></span><span class="m-agent__meta">{{ a.meta }}</span></span>
+              <span class="a-pill {{ a.pillCls }}" data-atom="status-pill">{{ a.pill }}</span>
+            </span>
+            <span class="m-agent__now {{ a.nowCls }}">{{ a.now }}<span class="m-agent__caret {{ a.caretCls }}"></span></span>
+            <span class="a-bar {{ a.barCls }}" data-atom="progress-bar"><span class="a-bar__fill" style="width: {{ a.pct }}%"></span></span>
+          </button>
+          <div class="m-agent__foot">
+            <div class="m-agent__tasks">
+              <sc-for list="{{ a.chips }}" as="ch" hint-placeholder-count="1"><button type="button" class="a-task {{ ch.cls }}" data-atom="draggable-chip" draggable="true" data-onDragStart="{{ ch.dragStart }}" data-onDragEnd="{{ dragEnd }}" data-onClick="{{ ch.pick }}" aria-pressed="{{ ch.held }}" aria-label="{{ ch.aria }}"><span class="a-dot {{ ch.dot }}"></span>{{ ch.id }}</button></sc-for>
+              <sc-if value="{{ a.noTasks }}" hint-placeholder-val="{{ false }}"><span class="m-agent__empty">{{ a.emptyText }}</span></sc-if>
+            </div>
+            <span class="m-agent__time">{{ a.time }}</span>
+          </div>
+          <sc-if value="{{ a.hasHint }}" hint-placeholder-val="{{ false }}"><span class="m-agent__hint"><span class="a-dot is-human is-live"></span>{{ a.hint }}</span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <div class="o-rail__foot">
+      <button type="button" class="m-add" data-onClick="{{ addAgent }}" disabled="{{ rail.addOff }}">
+        <span class="a-chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg></span>
+        <span class="m-add__txt"><b>Add agent</b><span>{{ rail.addHint }}</span></span>
+      </button>
+      <div class="m-lib" aria-label="Skill library">
+        <span class="a-label">Skills</span>
+        <sc-for list="{{ rail.lib }}" as="lb" hint-placeholder-count="4"><button type="button" class="a-task {{ lb.cls }}" draggable="true" data-onDragStart="{{ lb.dragStart }}" data-onDragEnd="{{ dragEnd }}" data-onClick="{{ lb.pick }}" aria-pressed="{{ lb.held }}" aria-label="{{ lb.aria }}">{{ lb.id }}</button></sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section class="sw-panel o-stage" data-organism="stage" aria-label="Stage">
+    <div class="o-stage__head">
+      <div class="a-tabs" role="tablist" aria-label="Views" data-atom="sliding-tabs">
+        <span class="a-tabs__rail"><span class="a-tabs__ink" style="width: {{ stage.inkW }}%; transform: translateX({{ stage.inkX }}%)"></span></span>
+        <sc-for list="{{ stage.tabs }}" as="vt" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ vt.on }}" data-onClick="{{ vt.pick }}">{{ vt.label }}</button></sc-for>
+      </div>
+      <p class="o-stage__hint">{{ stage.hint }}</p>
+    </div>
+    <div class="o-stage__body">
+
+      <sc-if value="{{ stage.showFlow }}" hint-placeholder-val="{{ true }}">
+        <div class="o-view {{ stage.animCls }}" data-organism="flow-graph">
+          <div class="o-graph__box">
+            <div class="o-graph__inner" style="min-height: {{ g.minH }}px">
+              <sc-for list="{{ g.cols }}" as="c" hint-placeholder-count="5"><span class="g-col" style="left: {{ c.x }}%"><b>{{ c.n }}</b>{{ c.label }}</span></sc-for>
+              <svg class="g-edges" viewBox="{{ g.viewBox }}" preserveAspectRatio="none" aria-hidden="true">
+                <path class="e-idle" d="{{ g.eIdle }}"></path>
+                <path class="e-branch" d="{{ g.eBranch }}"></path>
+                <path class="e-sel" d="{{ g.eSel }}"></path>
+                <path class="e-flow is-think" d="{{ g.eThink }}"></path>
+                <path class="e-flow is-work" d="{{ g.eWork }}"></path>
+                <path class="e-flow is-gate" d="{{ g.eGate }}"></path>
+                <path class="e-flow is-done" d="{{ g.eDone }}"></path>
+                <path class="e-flow is-fail" d="{{ g.eFail }}"></path>
+                <path class="e-flow is-human" d="{{ g.eHuman }}"></path>
+              </svg>
+              <sc-for list="{{ g.packets }}" as="p" hint-placeholder-count="0"><span class="g-pkt {{ p.cls }}" style="left: {{ p.x }}%; top: {{ p.y }}%"></span></sc-for>
+              <sc-if value="{{ g.loopOn }}" hint-placeholder-val="{{ false }}"><span class="g-looptag" style="left: {{ g.loopX }}%; top: {{ g.loopY }}%">{{ g.loopText }}</span></sc-if>
+              <sc-for list="{{ g.nodes }}" as="n" hint-placeholder-count="12">
+                <button type="button" class="g-node {{ n.cls }}" data-molecule="graph-node" style="left: {{ n.x }}%; top: {{ n.y }}%" data-onClick="{{ n.select }}" aria-pressed="{{ n.selected }}" aria-label="{{ n.aria }}">
+                  <span class="a-chip"><svg class="ic {{ n.icCls }}" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ n.icon }}"></path></svg></span>
+                  <span class="g-txt">
+                    <span class="g-title">{{ n.title }}</span>
+                    <sc-if value="{{ n.isFile }}" hint-placeholder-val="{{ false }}"><span class="g-sub"><svg class="ic is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ n.who }}"></path></svg><span class="a-diff" data-atom="diff-count"><span class="a-diff__add">+{{ n.added }}</span><span class="a-diff__rem">−{{ n.removed }}</span></span><sc-if value="{{ n.isNew }}" hint-placeholder-val="{{ false }}"><span class="a-new">new</span></sc-if></span></sc-if>
+                    <sc-if value="{{ n.notFile }}" hint-placeholder-val="{{ true }}"><span class="g-sub">{{ n.sub }}</span></sc-if>
+                  </span>
+                  <span class="a-dot {{ n.dot }}"></span>
+                  <span class="g-port is-in"></span><span class="g-port is-out"></span>
+                  <sc-if value="{{ n.hasBadge }}" hint-placeholder-val="{{ false }}"><span class="g-badge">{{ n.badge }}</span></sc-if>
+                  <sc-if value="{{ n.hasBar }}" hint-placeholder-val="{{ false }}"><span class="g-bar"><span style="width: {{ n.pct }}%"></span></span></sc-if>
+                  <span class="m-tip {{ n.tipCls }}" data-molecule="node-tooltip" aria-hidden="true">
+                    <span class="m-tip__kind">{{ n.kindLabel }}</span>
+                    <span class="m-tip__title">{{ n.tipTitle }}</span>
+                    <span class="a-pill {{ n.pillCls }}">{{ n.pill }}</span>
+                    <span class="m-tip__facts"><sc-for list="{{ n.facts }}" as="f" hint-placeholder-count="3"><span class="m-tip__row"><span>{{ f.k }}</span><span>{{ f.v }}</span></span></sc-for></span>
+                    <span class="m-tip__hint">Click to inspect</span>
+                  </span>
+                </button>
+              </sc-for>
+              <div class="m-legend" aria-label="Status legend">
+                <span class="a-key is-work" data-atom="legend-key">Work</span><span class="a-key is-think">Thinking</span><span class="a-key is-gate">Gating</span><span class="a-key is-done">Done</span><span class="a-key is-human">Human</span><span class="a-key is-fail">Failed</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ stage.showTrace }}" hint-placeholder-val="{{ false }}">
+        <div class="o-view is-fit {{ stage.animCls }}" data-organism="trace">
+          <div class="o-trace">
+            <div class="o-trace__pick" role="group" aria-label="Task to trace">
+              <span class="a-label">Task</span>
+              <sc-for list="{{ tr.tasks }}" as="tk" hint-placeholder-count="5"><button type="button" class="a-task" aria-pressed="{{ tk.on }}" data-onClick="{{ tk.pick }}"><span class="a-dot {{ tk.dot }}"></span>{{ tk.id }}</button></sc-for>
+            </div>
+            <div class="o-trace__cols">
+              <div class="o-trace__col">
+                <div class="o-trace__head"><h3>{{ tr.title }}</h3><span class="o-sec__count">{{ tr.sub }}</span></div>
+                <ol class="o-trace__list">
+                  <sc-for list="{{ tr.steps }}" as="ts" hint-placeholder-count="6">
+                    <li class="m-tstep {{ ts.cls }}" data-molecule="trace-step">
+                      <span class="m-tstep__n">{{ ts.n }}</span>
+                      <div class="m-tstep__body">
+                        <div class="m-tstep__head"><b>{{ ts.title }}</b><span>{{ ts.time }}</span></div>
+                        <p>{{ ts.detail }}</p>
+                        <sc-if value="{{ ts.hasPrompt }}" hint-placeholder-val="{{ false }}"><dl class="m-prompt" data-molecule="prompt"><sc-for list="{{ tr.prompt }}" as="pl" hint-placeholder-count="5"><div><dt>{{ pl.k }}</dt><dd>{{ pl.v }}</dd></div></sc-for></dl></sc-if>
+                        <sc-if value="{{ ts.hasFiles }}" hint-placeholder-val="{{ false }}"><div><sc-for list="{{ tr.files }}" as="fl" hint-placeholder-count="2">
+                          <button type="button" class="m-file {{ fl.cls }}" data-molecule="file-row" data-onClick="{{ fl.select }}">
+                            <svg class="ic m-file__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ fl.mark }}"></path></svg>
+                            <span class="m-file__name"><span class="m-file__title"><b>{{ fl.base }}</b><sc-if value="{{ fl.isNew }}" hint-placeholder-val="{{ false }}"><span class="a-new">new</span></sc-if></span><span class="m-file__by"><svg class="ic is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ fl.glyph }}"></path></svg>{{ fl.by }}</span></span>
+                            <span class="m-file__end"><span class="a-diff"><span class="a-diff__add">+{{ fl.added }}</span><span class="a-diff__rem">−{{ fl.removed }}</span></span><span class="m-file__state">{{ fl.state }}</span></span>
+                          </button>
+                        </sc-for></div></sc-if>
+                        <sc-if value="{{ ts.hasChecks }}" hint-placeholder-val="{{ false }}"><ul class="m-checks"><sc-for list="{{ tr.checks }}" as="c" hint-placeholder-count="4"><li class="{{ c.cls }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ c.icon }}"></path></svg><span>{{ c.text }}</span></li></sc-for></ul></sc-if>
+                      </div>
+                    </li>
+                  </sc-for>
+                </ol>
+              </div>
+              <div class="o-trace__col">
+                <div class="o-trace__head"><h3>Patch</h3><span class="o-sec__count">{{ tr.patch.path }}</span><span class="a-diff"><span class="a-diff__add">+{{ tr.patch.added }}</span><span class="a-diff__rem">−{{ tr.patch.removed }}</span></span></div>
+                <div class="m-patch" data-molecule="patch" role="region" aria-label="Patch" tabIndex="0">
+                  <sc-for list="{{ tr.patch.lines }}" as="ln" hint-placeholder-count="6"><div class="m-diffline {{ ln.cls }}"><span class="m-diffline__g">{{ ln.sign }}</span><span>{{ ln.text }}</span></div></sc-for>
+                </div>
+                <p class="m-patch__note">{{ tr.patch.note }}</p>
+                <sc-if value="{{ tr.patch.canDiff }}" hint-placeholder-val="{{ false }}"><button type="button" class="a-btn is-small" data-onClick="{{ tr.patch.openDiff }}">Open the full diff</button></sc-if>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ stage.showProcess }}" hint-placeholder-val="{{ false }}">
+        <div class="o-view {{ stage.animCls }}" data-organism="process-builder">
+          <div class="o-proc">
+            <div class="o-proc__row">
+              <h3>Build the process</h3>
+              <div class="a-seg" role="group" aria-label="Process presets"><sc-for list="{{ proc.presets }}" as="pr" hint-placeholder-count="4"><button type="button" class="a-btn is-small" aria-pressed="{{ pr.on }}" data-onClick="{{ pr.pick }}">{{ pr.name }}</button></sc-for></div>
+            </div>
+            <div class="m-palette" aria-label="Blocks" data-onDragOver="{{ allowDrop }}" data-onDrop="{{ proc.dropBack }}">
+              <sc-for list="{{ proc.blocks }}" as="bk" hint-placeholder-count="3">
+                <button type="button" class="m-pblock {{ bk.cls }}" data-molecule="process-block" draggable="true" data-onDragStart="{{ bk.dragStart }}" data-onDragEnd="{{ dragEnd }}" data-onClick="{{ bk.toggle }}" aria-pressed="{{ bk.on }}">
+                  <span class="a-chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ bk.icon }}"></path></svg></span>
+                  <span class="m-pblock__txt"><b>{{ bk.name }}</b><span>{{ bk.note }}</span></span>
+                  <sc-if value="{{ bk.on }}" hint-placeholder-val="{{ false }}"><span class="m-pblock__on">in use</span></sc-if>
+                </button>
+              </sc-for>
+            </div>
+            <div>
+              <div class="m-track {{ proc.trackCls }}" aria-label="Process track" data-onDragOver="{{ allowDrop }}" data-onDrop="{{ proc.drop }}">
+                <sc-for list="{{ proc.steps }}" as="sp" hint-placeholder-count="4"><div class="m-step {{ sp.cls }}" data-molecule="process-step"><span class="a-chip"><svg class="ic {{ sp.icCls }}" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ sp.icon }}"></path></svg></span><span class="m-step__txt"><b>{{ sp.name }}</b><span>{{ sp.note }}</span></span></div></sc-for>
+                <div class="m-slot {{ proc.slotCls }}">
+                  <sc-if value="{{ proc.hasHuman }}" hint-placeholder-val="{{ false }}">
+                    <div class="m-pblock is-human is-on" draggable="true" data-onDragStart="{{ proc.humanDrag }}" data-onDragEnd="{{ dragEnd }}">
+                      <span class="a-chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg></span>
+                      <span class="m-pblock__txt"><b>{{ proc.humanName }}</b><span>{{ proc.humanNote }}</span></span>
+                      <button type="button" class="m-pblock__x" aria-label="Remove the human checkpoint" data-onClick="{{ proc.humanRemove }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ proc.noHuman }}" hint-placeholder-val="{{ true }}"><span class="m-slot__empty">drop a human checkpoint here</span></sc-if>
+                </div>
+                <div class="m-step"><span class="a-chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 14v5.5h15V14M12 15.5V4M7.5 8.5L12 4l4.5 4.5"></path></svg></span><span class="m-step__txt"><b>Ship</b><span>merge the branch</span></span></div>
+              </div>
+              <div class="m-trackfoot {{ proc.loopSlotCls }}" data-onDragOver="{{ allowDrop }}" data-onDrop="{{ proc.drop }}">
+                <sc-if value="{{ proc.hasLoop }}" hint-placeholder-val="{{ false }}">
+                  <div class="m-loop is-on" draggable="true" data-onDragStart="{{ proc.loopDrag }}" data-onDragEnd="{{ dragEnd }}">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3.5l3 3-3 3M20 6.5H8.5A4.5 4.5 0 0 0 4 11v.5M7 20.5l-3-3 3-3M4 17.5h11.5A4.5 4.5 0 0 0 20 13v-.5"></path></svg>
+                    <span>{{ proc.loopNote }}</span>
+                    <span class="m-loop__step"><button type="button" aria-label="One fewer retry" disabled="{{ proc.noLess }}" data-onClick="{{ proc.loopLess }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12h13"></path></svg></button><b>{{ proc.loopCount }}</b><button type="button" aria-label="One more retry" disabled="{{ proc.noMore }}" data-onClick="{{ proc.loopMore }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg></button></span>
+                    <button type="button" class="m-pblock__x" aria-label="Remove the retry loop" data-onClick="{{ proc.loopRemove }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ proc.noLoop }}" hint-placeholder-val="{{ true }}"><div class="m-loop">drop a retry loop here, from gate back to agent</div></sc-if>
+              </div>
+            </div>
+            <div class="o-proc__row">
+              <h3>Which process works best</h3>
+              <div class="m-goal"><span class="a-label">Optimise for</span><div class="a-seg" role="group" aria-label="Optimise for"><sc-for list="{{ cmp.goals }}" as="go" hint-placeholder-count="3"><button type="button" class="a-btn is-small" aria-pressed="{{ go.on }}" data-onClick="{{ go.pick }}">{{ go.label }}</button></sc-for></div></div>
+            </div>
+            <div class="t-wrap">
+              <table class="t">
+                <thead><tr>
+                  <th scope="col" style="width: 40%; text-align: left">Process</th>
+                  <th scope="col" style="width: 12%; text-align: right">Shipped</th>
+                  <th scope="col" style="width: 11%; text-align: right">Failed</th>
+                  <th scope="col" style="width: 11%; text-align: right">Human</th>
+                  <th scope="col" style="width: 12%; text-align: right">Elapsed</th>
+                  <th scope="col" style="width: 14%; text-align: right"><span class="sr">Use</span><br></th>
+                </tr></thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" style="text-align: left"><div class="t-proc"><div class="t-proc__name"><b>{{ cmp.r0.name }}</b><sc-if value="{{ cmp.r0.best }}" hint-placeholder-val="{{ false }}"><span class="t-best">Best fit</span></sc-if></div><span>{{ cmp.r0.recipe }}</span></div></th>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r0.shipped }}<small>{{ cmp.r0.total }}</small></span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r0.failed }}</span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r0.human }}</span></td>
+                    <td style="text-align: right">{{ cmp.r0.elapsed }}</td>
+                    <td style="text-align: right"><button type="button" class="a-btn is-small" aria-pressed="{{ cmp.r0.on }}" data-onClick="{{ cmp.r0.use }}">{{ cmp.r0.useLabel }}</button></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="text-align: left"><div class="t-proc"><div class="t-proc__name"><b>{{ cmp.r1.name }}</b><sc-if value="{{ cmp.r1.best }}" hint-placeholder-val="{{ false }}"><span class="t-best">Best fit</span></sc-if></div><span>{{ cmp.r1.recipe }}</span></div></th>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r1.shipped }}<small>{{ cmp.r1.total }}</small></span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r1.failed }}</span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r1.human }}</span></td>
+                    <td style="text-align: right">{{ cmp.r1.elapsed }}</td>
+                    <td style="text-align: right"><button type="button" class="a-btn is-small" aria-pressed="{{ cmp.r1.on }}" data-onClick="{{ cmp.r1.use }}">{{ cmp.r1.useLabel }}</button></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="text-align: left"><div class="t-proc"><div class="t-proc__name"><b>{{ cmp.r2.name }}</b><sc-if value="{{ cmp.r2.best }}" hint-placeholder-val="{{ false }}"><span class="t-best">Best fit</span></sc-if></div><span>{{ cmp.r2.recipe }}</span></div></th>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r2.shipped }}<small>{{ cmp.r2.total }}</small></span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r2.failed }}</span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r2.human }}</span></td>
+                    <td style="text-align: right">{{ cmp.r2.elapsed }}</td>
+                    <td style="text-align: right"><button type="button" class="a-btn is-small" aria-pressed="{{ cmp.r2.on }}" data-onClick="{{ cmp.r2.use }}">{{ cmp.r2.useLabel }}</button></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="text-align: left"><div class="t-proc"><div class="t-proc__name"><b>{{ cmp.r3.name }}</b><sc-if value="{{ cmp.r3.best }}" hint-placeholder-val="{{ false }}"><span class="t-best">Best fit</span></sc-if></div><span>{{ cmp.r3.recipe }}</span></div></th>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r3.shipped }}<small>{{ cmp.r3.total }}</small></span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r3.failed }}</span></td>
+                    <td style="text-align: right"><span class="t-num">{{ cmp.r3.human }}</span></td>
+                    <td style="text-align: right">{{ cmp.r3.elapsed }}</td>
+                    <td style="text-align: right"><button type="button" class="a-btn is-small" aria-pressed="{{ cmp.r3.on }}" data-onClick="{{ cmp.r3.use }}">{{ cmp.r3.useLabel }}</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div><p class="o-proc__verdict">{{ cmp.verdict }}</p><p class="o-proc__note">{{ cmp.note }}</p></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ stage.showHistory }}" hint-placeholder-val="{{ false }}">
+        <div class="o-view is-fit {{ stage.animCls }}" data-organism="history">
+          <div class="o-hist">
+            <div class="o-hist__col">
+              <div class="o-hist__head"><h3>This run</h3><span class="o-sec__count">{{ hist.count }}, newest first</span></div>
+              <div class="o-hist__list">
+                <sc-for list="{{ hist.events }}" as="ev" hint-placeholder-count="6">
+                  <button type="button" class="m-event {{ ev.cls }}" data-molecule="history-event" data-onClick="{{ ev.pick }}">
+                    <span class="m-event__time">{{ ev.time }}</span>
+                    <span class="a-chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ev.icon }}"></path></svg></span>
+                    <span class="m-event__txt"><span>{{ ev.text }}</span><sc-if value="{{ ev.hasDiff }}" hint-placeholder-val="{{ false }}"><span class="a-diff"><span class="a-diff__add">+{{ ev.added }}</span><span class="a-diff__rem">−{{ ev.removed }}</span></span></sc-if><sc-if value="{{ ev.isNew }}" hint-placeholder-val="{{ false }}"><span class="a-new">new file</span></sc-if></span>
+                  </button>
+                </sc-for>
+                <sc-if value="{{ hist.noEvents }}" hint-placeholder-val="{{ false }}"><p class="m-empty">Nothing has happened yet. Press play.</p></sc-if>
+              </div>
+            </div>
+            <div class="o-hist__col">
+              <div class="o-hist__head"><h3>Repository</h3><span class="o-sec__count">{{ hist.repo }}</span></div>
+              <div class="o-hist__list">
+                <sc-for list="{{ hist.commits }}" as="cm" hint-placeholder-count="4">
+                  <div class="m-commit" data-molecule="repo-commit"><span class="m-commit__sha">{{ cm.sha }}</span><span class="m-commit__txt"><b>{{ cm.message }}</b><span>{{ cm.when }} · {{ cm.by }} · {{ cm.count }}</span></span></div>
+                </sc-for>
+                <sc-if value="{{ hist.noCommits }}" hint-placeholder-val="{{ false }}"><p class="m-empty">This run file has no repo history. Add a history array to show commits here.</p></sc-if>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ stage.showSettings }}" hint-placeholder-val="{{ false }}">
+        <div class="o-view {{ stage.animCls }}" data-organism="settings">
+          <div class="o-set">
+            <div class="m-set" data-molecule="settings-card"><h3>Replay</h3>
+              <div class="a-field"><span class="a-label">Speed</span><div class="a-seg" role="group" aria-label="Speed"><sc-for list="{{ settings.speeds }}" as="sv" hint-placeholder-count="3"><button type="button" class="a-btn is-small" aria-pressed="{{ sv.on }}" data-onClick="{{ sv.pick }}">{{ sv.label }}</button></sc-for></div></div>
+              <div class="a-field"><span class="a-label">When it ends</span><div class="a-seg"><button type="button" class="a-btn is-small" aria-pressed="{{ loop }}" data-onClick="{{ toggleLoop }}">Loop the replay</button><button type="button" class="a-btn is-small" data-onClick="{{ tourReplay }}">Show the walkthrough</button></div></div>
+            </div>
+            <div class="m-set"><h3>Appearance</h3>
+              <div class="a-field"><span class="a-label">Theme</span><div class="a-seg" role="group" aria-label="Theme"><sc-for list="{{ settings.themes }}" as="th" hint-placeholder-count="2"><button type="button" class="a-btn is-small" aria-pressed="{{ th.on }}" data-onClick="{{ th.pick }}">{{ th.label }}</button></sc-for></div></div>
+              <p>{{ settings.lookLine }}</p>
+            </div>
+            <div class="m-set"><h3>Connectors</h3>
+              <div class="a-seg"><button type="button" class="a-btn is-small" aria-pressed="{{ settings.vscode }}" data-onClick="{{ settings.toggleVs }}">{{ settings.vsLabel }}</button></div>
+              <p>Agents set to VS Code use the models that sign-in provides, so no key or CLI is needed. An agent can also run any CLI, or call your own endpoint.</p>
+              <p>{{ settings.viaLine }}</p>
+            </div>
+            <div class="m-set"><h3>Gate</h3>
+              <div class="m-set__checks"><sc-for list="{{ settings.checks }}" as="gc" hint-placeholder-count="4"><span class="a-check"><input type="checkbox" id="{{ gc.id }}" checked="{{ gc.on }}" disabled="{{ gc.locked }}" data-onChange="{{ gc.toggle }}"><label for="{{ gc.id }}">{{ gc.name }}</label></span></sc-for></div>
+              <p>Checks every result must pass. Two are built in and cannot be turned off.</p>
+            </div>
+            <div class="m-set"><h3>Data and what-if</h3>
+              <p>{{ settings.dataLine }}</p>
+              <p>{{ settings.whatIfLine }}</p>
+              <sc-if value="{{ canReset }}" hint-placeholder-val="{{ false }}"><div class="a-seg"><button type="button" class="a-btn is-small" data-onClick="{{ resetWhatIf }}">Reset to the recorded run</button></div></sc-if>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+    </div>
+  </section>
+
+  <aside class="sw-panel o-inspect" data-organism="inspect-panel" aria-label="Inspector">
+    <div class="o-inspect__head">
+      <span class="a-chip is-lg"><svg class="ic {{ ins.icCls }}" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ins.icon }}"></path></svg></span>
+      <div class="o-inspect__id">
+        <p class="eyebrow">{{ ins.kind }}</p>
+        <div class="o-inspect__name"><h2>{{ ins.title }}</h2><sc-if value="{{ ins.hasVersion }}" hint-placeholder-val="{{ false }}"><span class="a-ver" data-atom="version-badge">{{ ins.version }}</span></sc-if></div>
+        <p class="o-inspect__sub">{{ ins.sub }}</p>
+      </div>
+      <sc-if value="{{ ins.canClose }}" hint-placeholder-val="{{ false }}"><button type="button" class="a-btn is-icon is-quiet" data-onClick="{{ clearSel }}" aria-label="Close and show the run overview"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if>
+    </div>
+    <div class="o-inspect__status"><span class="a-pill {{ ins.pillCls }}">{{ ins.pill }}</span><span class="o-inspect__lead">{{ ins.lead }}</span></div>
+    <sc-if value="{{ ins.hasBar }}" hint-placeholder-val="{{ false }}"><span class="a-bar {{ ins.barCls }}"><span class="a-bar__fill" style="width: {{ ins.pct }}%"></span></span></sc-if>
+    <sc-if value="{{ ins.isAgent }}" hint-placeholder-val="{{ false }}">
+      <div class="a-tabs" role="tablist" aria-label="Agent views">
+        <span class="a-tabs__rail"><span class="a-tabs__ink" style="width: {{ ins.inkW }}%; transform: translateX({{ ins.inkX }}%)"></span></span>
+        <sc-for list="{{ ins.tabs }}" as="tb" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{ tb.on }}" data-onClick="{{ tb.pick }}">{{ tb.label }}<sc-if value="{{ tb.hasBadge }}" hint-placeholder-val="{{ false }}"><span class="a-count">{{ tb.badge }}</span></sc-if></button></sc-for>
+      </div>
+    </sc-if>
+
+    <div class="o-inspect__body {{ ins.animCls }}">
+
+      <sc-if value="{{ ins.showLive }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ ins.hasFacts }}" hint-placeholder-val="{{ true }}">
+          <div class="m-block"><h3>Details</h3>
+            <dl class="m-facts" data-molecule="fact-list"><sc-for list="{{ ins.facts }}" as="f" hint-placeholder-count="4"><div><dt>{{ f.k }}</dt><dd>{{ f.v }}</dd></div></sc-for></dl>
+          </div>
+        </sc-if>
+        <sc-if value="{{ ins.hasDecisions }}" hint-placeholder-val="{{ false }}">
+          <div class="m-block"><h3>Waiting on you</h3>
+            <ul><sc-for list="{{ ins.decisions }}" as="d" hint-placeholder-count="1"><li class="m-dec {{ d.cls }}"><span class="m-dec__txt"><b>{{ d.title }}</b><span>{{ d.sub }}</span></span><sc-if value="{{ d.can }}" hint-placeholder-val="{{ true }}"><button type="button" class="a-btn is-small" aria-pressed="{{ d.done }}" data-onClick="{{ d.toggle }}">{{ d.label }}</button></sc-if></li></sc-for></ul>
+          </div>
+        </sc-if>
+        <sc-if value="{{ ins.hasTrail }}" hint-placeholder-val="{{ false }}">
+          <div class="m-block"><h3>File history</h3>
+            <ul class="m-trail" data-molecule="file-timeline"><sc-for list="{{ ins.trail }}" as="tr" hint-placeholder-count="3"><li class="{{ tr.cls }}"><span>{{ tr.when }}</span><span>{{ tr.text }}</span></li></sc-for></ul>
+          </div>
+        </sc-if>
+        <sc-if value="{{ ins.hasChecks }}" hint-placeholder-val="{{ false }}">
+          <div class="m-block"><h3>{{ ins.checksTitle }}</h3>
+            <ul class="m-checks"><sc-for list="{{ ins.checks }}" as="c" hint-placeholder-count="4"><li class="{{ c.cls }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ c.icon }}"></path></svg><span>{{ c.text }}</span></li></sc-for></ul>
+          </div>
+        </sc-if>
+        <sc-if value="{{ ins.hasTasks }}" hint-placeholder-val="{{ false }}">
+          <div class="m-block"><h3>Tasks</h3>
+            <ul><sc-for list="{{ ins.tasks }}" as="k" hint-placeholder-count="2"><li class="m-task" data-molecule="task-row"><span class="a-dot {{ k.dot }}"></span><span class="m-task__txt"><b>{{ k.id }}</b><span>{{ k.note }}</span></span><span class="m-task__ms">{{ k.ms }}</span></li></sc-for></ul>
+          </div>
+        </sc-if>
+        <sc-if value="{{ ins.hasFiles }}" hint-placeholder-val="{{ false }}">
+          <div class="m-block"><h3>Files</h3>
+            <div><sc-for list="{{ ins.files }}" as="fl" hint-placeholder-count="2">
+              <button type="button" class="m-file {{ fl.cls }}" data-molecule="file-row" data-onClick="{{ fl.select }}">
+                <svg class="ic m-file__mark" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ fl.mark }}"></path></svg>
+                <span class="m-file__name"><span class="m-file__title"><b>{{ fl.base }}</b><sc-if value="{{ fl.isNew }}" hint-placeholder-val="{{ false }}"><span class="a-new">new</span></sc-if></span><span class="m-file__by"><svg class="ic is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ fl.glyph }}"></path></svg>{{ fl.by }}</span></span>
+                <span class="m-file__end"><span class="a-diff"><span class="a-diff__add">+{{ fl.added }}</span><span class="a-diff__rem">−{{ fl.removed }}</span></span><span class="m-file__state">{{ fl.state }}</span></span>
+              </button>
+            </sc-for></div>
+          </div>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{ ins.showEdit }}" hint-placeholder-val="{{ false }}">
+        <div class="m-edit" data-molecule="agent-editor">
+          <div class="m-block"><h3><span class="m-edit__n">1</span>Identity</h3>
+            <div class="a-field"><label for="sw-name">Name</label><input id="sw-name" class="a-input" type="text" value="{{ ins.ed.name }}" data-onChange="{{ ins.ed.onName }}"></div>
+            <div class="a-field"><span class="a-label">Icon</span>
+              <div class="m-glyphs"><sc-for list="{{ ins.ed.glyphs }}" as="gl" hint-placeholder-count="6"><button type="button" aria-pressed="{{ gl.on }}" aria-label="{{ gl.label }}" data-onClick="{{ gl.pick }}"><svg class="ic is-solid" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ gl.d }}"></path></svg></button></sc-for></div>
+            </div>
+          </div>
+          <div class="m-block" data-molecule="connector"><h3><span class="m-edit__n">2</span>Model and connector</h3>
+            <div class="a-field"><span class="a-label">Connect through</span>
+              <div class="a-seg" role="group" aria-label="Connector"><sc-for list="{{ ins.ed.vias }}" as="vc" hint-placeholder-count="3"><button type="button" class="a-btn is-small" aria-pressed="{{ vc.on }}" data-onClick="{{ vc.pick }}">{{ vc.label }}</button></sc-for></div>
+              <p class="m-note">{{ ins.ed.viaNote }}</p>
+            </div>
+            <div class="a-field"><span class="a-label">Model</span>
+              <div class="a-seg" role="group" aria-label="Model"><sc-for list="{{ ins.ed.models }}" as="md" hint-placeholder-count="4"><button type="button" class="a-btn is-small" aria-pressed="{{ md.on }}" data-onClick="{{ md.pick }}">{{ md.label }}</button></sc-for></div>
+            </div>
+            <sc-if value="{{ ins.ed.isCustom }}" hint-placeholder-val="{{ false }}"><div class="a-field"><label for="sw-model">Model name</label><input id="sw-model" class="a-input" type="text" placeholder="e.g. qwen2.5-coder" value="{{ ins.ed.model }}" data-onChange="{{ ins.ed.onModelName }}"></div></sc-if>
+            <sc-if value="{{ ins.ed.isCli }}" hint-placeholder-val="{{ false }}"><div class="a-field"><label for="sw-cmd">Run command</label><input id="sw-cmd" class="a-input" type="text" placeholder="the command this agent runs" value="{{ ins.ed.cmd }}" data-onChange="{{ ins.ed.onCmd }}"></div></sc-if>
+            <sc-if value="{{ ins.ed.isApi }}" hint-placeholder-val="{{ false }}"><div class="a-field"><label for="sw-endpoint">Endpoint</label><input id="sw-endpoint" class="a-input" type="text" placeholder="http://localhost:11434/v1" value="{{ ins.ed.endpoint }}" data-onChange="{{ ins.ed.onEndpoint }}"></div></sc-if>
+          </div>
+          <div class="m-block"><h3><span class="m-edit__n">3</span>Instructions</h3>
+            <div class="a-field"><label for="sw-instr">System prompt</label><textarea id="sw-instr" class="a-input" rows="4" value="{{ ins.ed.instructions }}" data-onChange="{{ ins.ed.onInstr }}"></textarea></div>
+            <sc-if value="{{ ins.ed.hasLearned }}" hint-placeholder-val="{{ false }}"><ul class="m-learned" aria-label="Rules learned from the gate"><sc-for list="{{ ins.ed.learned }}" as="lr" hint-placeholder-count="1"><li>{{ lr.text }}</li></sc-for></ul></sc-if>
+          </div>
+          <div class="m-block"><h3><span class="m-edit__n">4</span>Skills and guardrails</h3>
+            <div class="m-tags"><sc-for list="{{ ins.ed.skills }}" as="sk" hint-placeholder-count="1"><span class="a-tag" data-atom="chip">{{ sk.id }}<button type="button" aria-label="{{ sk.label }}" data-onClick="{{ sk.remove }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></span></sc-for></div>
+            <div class="m-slash" data-molecule="slash-picker">
+              <label class="sr" for="sw-slash">Add a skill</label>
+              <input id="sw-slash" class="a-input" type="text" autoComplete="off" placeholder="/ to pick a skill, or type a new one" value="{{ ins.ed.slash }}" data-onChange="{{ ins.ed.onSlash }}" data-onKeyDown="{{ ins.ed.onSlashKey }}">
+              <sc-if value="{{ ins.ed.slashOpen }}" hint-placeholder-val="{{ false }}">
+                <div class="m-menu__list m-slash__list">
+                  <sc-for list="{{ ins.ed.slashList }}" as="so" hint-placeholder-count="2"><button type="button" data-onClick="{{ so.pick }}"><b>{{ so.id }}</b><span>{{ so.preset }}</span></button></sc-for>
+                  <sc-if value="{{ ins.ed.slashNone }}" hint-placeholder-val="{{ false }}"><p class="m-empty">That skill is already attached.</p></sc-if>
+                </div>
+              </sc-if>
+            </div>
+            <div class="a-field"><span class="a-label">Allowed tools</span>
+              <div class="m-tools"><sc-for list="{{ ins.ed.tools }}" as="tl" hint-placeholder-count="5"><span class="a-check" data-atom="checkbox"><input type="checkbox" id="{{ tl.id }}" checked="{{ tl.on }}" disabled="{{ tl.locked }}" data-onChange="{{ tl.toggle }}"><label for="{{ tl.id }}">{{ tl.name }}</label></span></sc-for></div>
+            </div>
+            <div class="a-field"><label for="sw-glob">Allowed files</label>
+              <div class="m-tags"><sc-for list="{{ ins.ed.globs }}" as="gb" hint-placeholder-count="2"><span class="a-tag">{{ gb.text }}<button type="button" aria-label="{{ gb.label }}" data-onClick="{{ gb.remove }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></span></sc-for></div>
+              <div class="m-globadd"><input id="sw-glob" class="a-input" type="text" placeholder="add a file or glob, e.g. lib/**" value="{{ ins.ed.globDraft }}" data-onChange="{{ ins.ed.onGlobDraft }}" data-onKeyDown="{{ ins.ed.onGlobKey }}"><button type="button" class="a-btn is-small" data-onClick="{{ ins.ed.addGlob }}">Add</button></div>
+            </div>
+          </div>
+          <div class="m-block"><h3><span class="m-edit__n">5</span>Definition of done</h3>
+            <ul><sc-for list="{{ ins.ed.asserts }}" as="ar" hint-placeholder-count="3">
+              <li class="m-assert {{ ar.cls }}" data-molecule="assert-row">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ ar.icon }}"></path></svg>
+                <span class="m-assert__txt"><span>{{ ar.text }}</span><sc-if value="{{ ar.edit }}" hint-placeholder-val="{{ false }}"><input class="a-input" type="text" aria-label="Assert target" value="{{ ar.value }}" data-onChange="{{ ar.onText }}"></sc-if><span class="m-assert__tag">{{ ar.tag }}</span></span>
+                <sc-if value="{{ ar.can }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Remove assert" data-onClick="{{ ar.remove }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path></svg></button></sc-if>
+              </li>
+            </sc-for></ul>
+            <details class="m-menu"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"></path></svg>Add assert</summary>
+              <div class="m-menu__list"><sc-for list="{{ ins.ed.kinds }}" as="kd" hint-placeholder-count="4"><button type="button" data-onClick="{{ kd.pick }}"><b>{{ kd.label }}</b><span>{{ kd.hint }}</span></button></sc-for></div>
+            </details>
+          </div>
+          <sc-if value="{{ ins.ed.canRemove }}" hint-placeholder-val="{{ false }}"><div class="a-seg"><button type="button" class="a-btn is-small" data-onClick="{{ ins.ed.remove }}">Remove this agent</button></div></sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ ins.showImprove }}" hint-placeholder-val="{{ false }}">
+        <div class="m-block"><h3>How it is doing</h3><p class="m-doing">{{ ins.doing }}</p></div>
+        <div class="m-block"><h3>Learned from the gate</h3>
+          <sc-if value="{{ ins.hasSug }}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{ ins.sug }}" as="sg" hint-placeholder-count="1">
+              <div class="m-sug {{ sg.cls }}" data-molecule="suggestion">
+                <p class="eyebrow">{{ sg.kind }}</p>
+                <p class="m-sug__text">{{ sg.text }}</p>
+                <p class="m-sug__from">{{ sg.from }}</p>
+                <sc-if value="{{ sg.open }}" hint-placeholder-val="{{ true }}"><div class="m-sug__acts"><button type="button" class="a-btn is-small is-primary" data-onClick="{{ sg.accept }}">Accept</button><button type="button" class="a-btn is-small" data-onClick="{{ sg.reject }}">Reject</button></div></sc-if>
+                <sc-if value="{{ sg.closed }}" hint-placeholder-val="{{ false }}"><div class="m-sug__acts"><span class="m-sug__verdict">{{ sg.verdict }}</span><button type="button" class="a-btn is-small is-quiet" data-onClick="{{ sg.undo }}">{{ sg.undoLabel }}</button></div></sc-if>
+              </div>
+            </sc-for>
+          </sc-if>
+          <sc-if value="{{ ins.noSug }}" hint-placeholder-val="{{ true }}"><p class="m-empty">{{ ins.sugEmpty }}</p></sc-if>
+        </div>
+        <sc-if value="{{ ins.hasHistory }}" hint-placeholder-val="{{ false }}">
+          <div class="m-block"><h3>Versions</h3>
+            <ul class="m-hist"><sc-for list="{{ ins.history }}" as="hv" hint-placeholder-count="2"><li><b>{{ hv.ver }}</b><span>{{ hv.text }}</span></li></sc-for></ul>
+          </div>
+        </sc-if>
+      </sc-if>
+
+    </div>
+  </aside>
+  </sc-if>
+
+</div>
+
+<sc-if value="{{ tour.on }}" hint-placeholder-val="{{ false }}">
+  <div class="m-tour" role="status" aria-label="Walkthrough" data-molecule="tour-strip">
+    <span class="m-tour__dots" aria-hidden="true"><sc-for list="{{ tour.dots }}" as="dt" hint-placeholder-count="4"><span class="{{ dt.cls }}"></span></sc-for></span>
+    <span class="eyebrow">{{ tour.n }}</span>
+    <b>{{ tour.title }}</b>
+    <span class="m-tour__text">{{ tour.text }}</span>
+    <button type="button" class="a-btn is-small is-quiet" data-onClick="{{ tour.skip }}">Skip</button><button type="button" class="a-btn is-small is-primary" data-onClick="{{ tour.next }}">{{ tour.nextLabel }}</button>
+  </div>
+</sc-if>
+
+<footer class="m-transport {{ mainCls }}" data-molecule="transport">
+  <sc-if value="{{ noTransport }}" hint-placeholder-val="{{ true }}"><p class="m-idle">{{ idleLine }}</p></sc-if>
+  <sc-if value="{{ showTransport }}" hint-placeholder-val="{{ false }}">
+  <button type="button" class="a-btn is-icon is-primary" data-onClick="{{ togglePlay }}" aria-label="{{ playLabel }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ playIcon }}"></path></svg></button>
+  <button type="button" class="a-btn is-icon" data-onClick="{{ replay }}" aria-label="Replay from the start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.2 4.2v3.9h3.9"></path></svg></button>
+  <button type="button" class="a-btn is-icon" data-onClick="{{ toggleLoop }}" aria-pressed="{{ loop }}" aria-label="Loop the replay"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3.5l3 3-3 3M20 6.5H8.5A4.5 4.5 0 0 0 4 11v.5M7 20.5l-3-3 3-3M4 17.5h11.5A4.5 4.5 0 0 0 20 13v-.5"></path></svg></button>
+  <div class="m-score">
+    <div class="m-score__lanes" aria-hidden="true">
+      <sc-for list="{{ score.segs }}" as="sg" hint-placeholder-count="12"><span class="m-score__seg {{ sg.cls }}" style="left: {{ sg.l }}%; width: {{ sg.w }}%; top: {{ sg.y }}px; height: {{ sg.h }}px"></span></sc-for>
+      <span class="m-score__veil" style="left: {{ score.at }}%"></span>
+    </div>
+    <label class="sr" for="sw-scrub">Run time</label>
+    <input id="sw-scrub" type="range" min="0" max="1000" step="1" value="{{ score.val }}" data-onChange="{{ onScrub }}" aria-valuetext="{{ clockText }}">
+  </div>
+  <div class="m-clock">{{ clock }} <span>/ {{ clockTotal }}</span></div>
+  </sc-if>
+  <div class="m-whatif"><b>{{ proc.name }}</b><span>{{ delta }}</span><sc-if value="{{ canReset }}" hint-placeholder-val="{{ false }}"><button type="button" class="a-btn is-small" data-onClick="{{ resetWhatIf }}">Reset</button></sc-if></div>
+  <div class="m-keys" aria-hidden="true">
+    <span><span class="a-kbd" data-atom="keyboard-hint">P</span>play</span><span><span class="a-kbd">R</span>replay</span><span><span class="a-kbd">T</span>theme</span><span><span class="a-kbd">/</span>skill</span><span><span class="a-kbd">Esc</span>clear</span>
+  </div>
+</footer>
+
+</div>
+<sc-if value="{{ frame }}" hint-placeholder-val="{{ true }}">
+  <div class="o-frame__status" aria-hidden="true"><span>main</span><span class="o-frame__item"><span class="a-dot is-work is-live"></span>{{ statusItem }}</span></div>
+</sc-if>
+</div>
